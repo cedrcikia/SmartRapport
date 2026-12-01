@@ -10,12 +10,8 @@ from src.pfade import DATEN_ORDNER
 
 def ist_nur_ziffern(text):
     """True, wenn der Text nicht leer ist und nur Ziffern hat."""
-    if len(text) == 0:
-        return False
-    for zeichen in text:
-        if zeichen not in "0123456789":
-            return False
-    return True
+    return text.isdecimal()
+
 
 
 def ist_dezimalzahl(text):
@@ -216,17 +212,17 @@ def frage_ja_nein(frage):
     """Fragt, bis "j" oder "n" eingegeben wird (auch J und N gelten).
     Gibt True bei "j" zurück.
     """
-    eingabe = lies_eingabe(frage + " ").lower()
-    while eingabe != "j" and eingabe != "n":
-        print("Bitte j oder n eingeben.")
+    while True:
         eingabe = lies_eingabe(frage + " ").lower()
-    return eingabe == "j"
+        if eingabe == "j" or eingabe == "n":
+            return eingabe == "j"
+        print("Bitte j oder n eingeben.")
 
 
 def frage_monat():
     """Fragt den Monat, bis er gültig ist, und gibt ihn zurück."""
-    eingabe = lies_eingabe("Monat (MM.JJJJ): ")
-    while not ist_gueltiger_monat(eingabe):
-        print("Ungültiger Monat (MM.JJJJ).")
+    while True:
         eingabe = lies_eingabe("Monat (MM.JJJJ): ")
-    return eingabe
+        if ist_gueltiger_monat(eingabe):
+            return eingabe
+        print("Ungültiger Monat (MM.JJJJ).")
