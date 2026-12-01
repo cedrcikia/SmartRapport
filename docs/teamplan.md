@@ -101,7 +101,7 @@ Der Ordner `daten/` kommt nicht ins Git (siehe `.gitignore`). So landen die echt
 
 | Name | Zweck |
 |---|---|
-| `PROJEKT_ORDNER`, `DATEN_ORDNER` | Hauptordner und Ordner `daten/` |
+| `DATEN_ORDNER` | der Ordner `daten/` (die App im Hauptordner starten) |
 | `STUNDEN_DATEI`, `EINSTELLUNGEN_DATEI` | Pfade von `stunden.txt` und `einstellungen.txt` im Ordner `daten/` |
 | `lege_daten_ordner_an()` | legt `daten/` an, falls er fehlt |
 
@@ -118,9 +118,7 @@ Der Ordner `daten/` kommt nicht ins Git (siehe `.gitignore`). So landen die echt
 | `wandle_zeit_in_minuten_um(text)` | Zahl | `"07:30"` wird zu `450` |
 | `wandle_minuten_in_text_um(gesamt_min)` | Text | `525` wird zu `"8 Std 45 Min"` |
 | `berechne_arbeitszeit_min(eintrag)` | Zahl | Ende minus Start minus Pause |
-| `behalte_eintraege_des_monats(eintraege, monat)` | Liste | behält nur die Einträge dieses Monats |
-| `sortiere_eintraege_nach_datum(eintraege)` | Liste | sortiert die Einträge nach Datum (gleicher Monat) |
-| `filtere_eintraege_nach_monat(eintraege, monat)` | Liste | Einträge dieses Monats, nach Datum sortiert (ruft die zwei Funktionen darüber auf) |
+| `filtere_eintraege_nach_monat(eintraege, monat)` | Liste | Einträge dieses Monats, nach Datum sortiert |
 | `hat_eintrag_fuer_datum(eintraege, datum)` | `True`/`False` | gibt es für dieses Datum schon einen Eintrag |
 | `berechne_abgabetermin(monat)` | Text | `"10.2026"` wird zu `"31.10.2026"` (letzter Tag des Monats) |
 | `baue_rapport_dateiname(monat)` | Text | `"10.2026"` wird zu `"rapport_10_2026.txt"` |
@@ -136,7 +134,8 @@ Der Ordner `daten/` kommt nicht ins Git (siehe `.gitignore`). So landen die echt
 | Funktion | Zweck |
 |---|---|
 | `lade_einstellungen(dateiname)` | liest `einstellungen.txt` (mit `lese_zeilen_aus_datei`), legt sie mit Standardwerten an, falls sie fehlt. Gibt das Einstellungs-Dictionary zurück |
-| `uebernimm_zeile(einstellungen, zeile)` | übernimmt eine Zeile `schluessel=wert`, kaputte Zeilen werden übersprungen |
+| `uebernimm_einstellung_aus_zeile(einstellungen, zeile)` | übernimmt eine Zeile `name=wert`, kaputte Zeilen werden übersprungen |
+| `wandle_prozent_in_text_um(wert)` | `25.0` wird `"25"`, `5.3` bleibt `"5.3"` |
 | `speichere_einstellungen(einstellungen, dateiname)` | schreibt `einstellungen.txt`. Gibt `True` zurück, wenn es geklappt hat |
 | `aendere_stundenlohn(einstellungen)` | US-01 |
 | `frage_sollzeit_stunden()` | US-02: fragt die Stunden pro Tag (1 bis 24) |
@@ -151,7 +150,7 @@ Der Ordner `daten/` kommt nicht ins Git (siehe `.gitignore`). So landen die echt
 |---|---|
 | `frage_datum(eintraege)` | fragt ein Datum ab, bis es gültig ist und noch kein Eintrag dafür existiert. Gibt Text zurück |
 | `frage_uhrzeit(frage)` | fragt eine Uhrzeit mit dem Fragetext ab, bis sie gültig ist. Gibt Text zurück |
-| `frage_pause(max_min)` | fragt die Pause ab, sie muss kürzer als `max_min` sein. Gibt eine Zahl zurück |
+| `frage_pause(dauer_min)` | fragt die Pause ab, sie muss kürzer als `dauer_min` sein. Gibt eine Zahl zurück |
 | `frage_eintrag(eintraege)` | fragt Datum, Start, Ende und Pause ab und gibt den neuen Eintrag zurück. Wird auch von US-08 gebraucht |
 | `trage_arbeitstag_ein(eintraege)` | US-04 und US-05: ruft `frage_eintrag` auf, hängt den Eintrag an die Liste an und speichert |
 
@@ -160,7 +159,6 @@ Der Ordner `daten/` kommt nicht ins Git (siehe `.gitignore`). So landen die echt
 | Funktion | Zweck |
 |---|---|
 | `baue_erinnerung_text(heute, rapport_ordner)` | gibt den Hinweis als Text zurück, oder `""`. So lässt sich jeder Tag testen |
-| `baue_tage_text(tage)` | `"noch 1 Tag"` oder `"noch 3 Tage"` |
 | `zeige_erinnerung(heute)` | US-09: zeigt den Hinweis oder nichts. `heute` ist ein `date`-Objekt |
 
 ### `src/speicher.py` (Person C)
@@ -192,7 +190,7 @@ Der Ordner `daten/` kommt nicht ins Git (siehe `.gitignore`). So landen die echt
 |---|---|
 | `berechne_ueberstunden(monats_eintraege, soll_min)` | US-10: zählt pro Tag Normalstunden und Überstunden (in Minuten) und summiert sie über den Monat. Gibt `(normal_min, ueber_min)` zurück |
 | `berechne_monat(monats_eintraege, einstellungen)` | US-10 und Lohn: ruft `berechne_ueberstunden` auf und gibt das Ergebnis-Dictionary zurück |
-| `fuelle_links_auf(text, breite)`, `fuelle_rechts_auf(text, breite)` | füllen einen Text mit Leerzeichen auf feste Breite auf |
+| `richte_rechts_aus(text, breite)` | setzt Leerzeichen vor den Text, bis er so breit ist |
 | `baue_zeile(bezeichnung, wert)` | eine Zeile der Übersicht mit fester Spaltenbreite |
 | `baue_uebersicht_zeilen(ergebnis, einstellungen)` | US-11 und US-12: baut die Zeilen der Lohnübersicht als Liste. So sind die Beträge in der Übersicht und im Rapport gleich |
 | `zeige_uebersicht(eintraege, einstellungen)` | US-11: fragt den Monat ab und zeigt die Übersicht |
@@ -211,9 +209,7 @@ Ablauf beim Start: `lade_startdaten()` (ruft `lege_daten_ordner_an()`, `lade_ein
 | Funktion in `main.py` | Zweck |
 |---|---|
 | `zeige_hauptmenue()` | zeigt das Menü mit den Punkten 1 bis 9 |
-| `fuehre_eintragsfunktion_aus(wahl, eintraege, einstellungen)` | Menüpunkt 1 bis 5 |
-| `fuehre_einstellungsfunktion_aus(wahl, einstellungen)` | Menüpunkt 6 bis 8 |
-| `fuehre_menuepunkt_aus(wahl, eintraege, einstellungen)` | verteilt die Wahl, gibt bei `9` `False` zurück, sonst `True` |
+| `fuehre_menuepunkt_aus(wahl, eintraege, einstellungen)` | führt den Menüpunkt aus, gibt bei `9` `False` zurück, sonst `True` |
 | `lade_startdaten()` | Ordner `daten/`, Einstellungen, Einträge, Erinnerung |
 | `starte_app()` | Menü-Schleife mit `try`/`except` für `KeyboardInterrupt` und `EOFError` |
 

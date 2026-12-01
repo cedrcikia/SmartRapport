@@ -1,4 +1,7 @@
-# rapport.py · Person D · Rapport als Textdatei speichern (US-12)
+# rapport.py - Person D - US-12
+# Rapport als Textdatei speichern
+
+import os
 
 from src.berechnung import baue_uebersicht_zeilen, berechne_monat
 from src.hilfen import (baue_rapport_dateiname, baue_rapport_pfad,
@@ -7,19 +10,19 @@ from src.hilfen import (baue_rapport_dateiname, baue_rapport_pfad,
                         frage_monat, schreibe_zeilen_in_datei)
 from src.verwaltung import baue_eintragszeilen
 
-TRENNLINIE_LAENGE = 40
+TRENNLINIE = "-" * 40
 
 
 def baue_rapport(monat, monats_eintraege, einstellungen):
-    """Setzt alle Zeilen des Rapports zusammen, noch ohne Datei."""
+    """Baut alle Zeilen des Rapports. Schreibt noch keine Datei."""
     ergebnis = berechne_monat(monats_eintraege, einstellungen)
-    trennlinie = "-" * TRENNLINIE_LAENGE
     zeilen = [f"SMARTRAPPORT - RAPPORT {monat}",
               f"Abgabetermin: {berechne_abgabetermin(monat)}",
-              trennlinie]
-    zeilen += baue_eintragszeilen(monats_eintraege)
-    zeilen.append(trennlinie)
-    zeilen += baue_uebersicht_zeilen(ergebnis, einstellungen)
+              TRENNLINIE]
+    # extend hängt alle Zeilen der anderen Liste an
+    zeilen.extend(baue_eintragszeilen(monats_eintraege))
+    zeilen.append(TRENNLINIE)
+    zeilen.extend(baue_uebersicht_zeilen(ergebnis, einstellungen))
     return zeilen
 
 
@@ -27,17 +30,18 @@ def speichere_rapport(eintraege, einstellungen):
     """US-12: Fragt den Monat und speichert den Rapport."""
     monat = frage_monat()
     monats_eintraege = filtere_eintraege_nach_monat(eintraege, monat)
-    # Ohne Einträge gibt es keinen Rapport
     if len(monats_eintraege) == 0:
         print("Keine Einträge - Rapport nicht erstellt.")
         return
+
     pfad = baue_rapport_pfad(monat)
-    # Bestehende Datei nur nach Rückfrage überschreiben
-    if pfad.exists():
-        if not frage_ja_nein("Datei existiert bereits. "
-                             "Überschreiben? (j/n)"):
+    # Eine vorhandene Datei nur nach Rückfrage überschreiben
+    if os.path.exists(pfad):
+        frage = "Datei existiert bereits. Überschreiben? (j/n)"
+        if not frage_ja_nein(frage):
             print("Rapport nicht gespeichert.")
             return
+
     zeilen = baue_rapport(monat, monats_eintraege, einstellungen)
     if schreibe_zeilen_in_datei(pfad, zeilen):
         print(f"Rapport gespeichert als {baue_rapport_dateiname(monat)}")

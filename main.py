@@ -1,5 +1,5 @@
-# main.py · Person B · Hauptmenü von SmartRapport (Festlegung 8)
-# Start der App: python main.py
+# main.py - Person B - Hauptmenü von SmartRapport
+# Start der App im Hauptordner: python main.py
 
 from datetime import date
 
@@ -17,7 +17,7 @@ from src.verwaltung import aendere_oder_loesche_eintrag, zeige_eintraege
 
 
 def zeige_hauptmenue():
-    """Zeigt das Hauptmenü mit den Punkten 1 bis 9."""
+    """Zeigt das Hauptmenü."""
     print()
     print("[SMARTRAPPORT - HAUPTMENÜ]")
     print("1. Arbeitstag eintragen")
@@ -31,8 +31,8 @@ def zeige_hauptmenue():
     print("9. Beenden")
 
 
-def fuehre_eintragsfunktion_aus(wahl, eintraege, einstellungen):
-    """Führt Menüpunkt 1 bis 5 aus (Einträge, Übersicht, Rapport)."""
+def fuehre_menuepunkt_aus(wahl, eintraege, einstellungen):
+    """Führt den Menüpunkt aus. False heisst: App beenden."""
     if wahl == "1":
         trage_arbeitstag_ein(eintraege)
     elif wahl == "2":
@@ -41,41 +41,25 @@ def fuehre_eintragsfunktion_aus(wahl, eintraege, einstellungen):
         aendere_oder_loesche_eintrag(eintraege)
     elif wahl == "4":
         zeige_uebersicht(eintraege, einstellungen)
-    else:
+    elif wahl == "5":
         speichere_rapport(eintraege, einstellungen)
-
-
-def fuehre_einstellungsfunktion_aus(wahl, einstellungen):
-    """Führt Menüpunkt 6 bis 8 aus (Stundenlohn, Sollzeit, Sätze)."""
-    if wahl == "6":
+    elif wahl == "6":
         aendere_stundenlohn(einstellungen)
     elif wahl == "7":
         aendere_sollzeit(einstellungen)
-    else:
+    elif wahl == "8":
         aendere_zuschlag_und_abzuege(einstellungen)
-
-
-def fuehre_menuepunkt_aus(wahl, eintraege, einstellungen):
-    """Führt den gewählten Menüpunkt aus. Gibt False zurück bei 9
-    (Beenden), sonst True.
-    """
-    if wahl in ("1", "2", "3", "4", "5"):
-        fuehre_eintragsfunktion_aus(wahl, eintraege, einstellungen)
-    elif wahl in ("6", "7", "8"):
-        fuehre_einstellungsfunktion_aus(wahl, einstellungen)
     elif wahl == "9":
-        # alles wurde schon beim Ändern gespeichert, darum nur Abschied
         print("Auf Wiedersehen!")
         return False
     else:
-        # 0, 10, abc oder leer
         print("Ungültige Wahl.")
     return True
 
 
 def lade_startdaten():
-    """Legt den Ordner daten/ an, lädt Einstellungen und Einträge
-    (Festlegung 7) und erinnert an den Abgabetermin (US-09).
+    """Lädt beim Start die Einstellungen und Einträge und zeigt die
+    Erinnerung an den Abgabetermin.
     """
     lege_daten_ordner_an()
     einstellungen = lade_einstellungen()
@@ -85,20 +69,18 @@ def lade_startdaten():
 
 
 def starte_app():
-    """Startablauf laut Teamplan, dann Hauptmenü, bis der Benutzer 9
-    wählt.
-    """
+    """Startet die App und zeigt das Menü, bis 9 gewählt wird."""
     einstellungen, eintraege = lade_startdaten()
-
-    # Das Menü erscheint nach jeder Funktion wieder. Strg+C und Strg+Z
-    # (Eingabe-Ende) beenden die App ohne Fehlermeldung. Gespeichert
-    # wird schon bei jeder Änderung, es geht nichts verloren.
-    weiter = True
+    menue_laeuft = True
+    # try/except: Strg+C oder Strg+Z beenden die App ohne Fehlertext.
+    # Gespeichert ist schon alles, weil jede Änderung sofort gespeichert
+    # wird.
     try:
-        while weiter:
+        while menue_laeuft:
             zeige_hauptmenue()
             wahl = lies_eingabe("Deine Wahl: ")
-            weiter = fuehre_menuepunkt_aus(wahl, eintraege, einstellungen)
+            menue_laeuft = fuehre_menuepunkt_aus(wahl, eintraege,
+                                                 einstellungen)
     except KeyboardInterrupt:
         print()
         print("Programm beendet.")
@@ -107,6 +89,6 @@ def starte_app():
         print("Programm beendet.")
 
 
-# Startet das Menü nur, wenn main.py direkt ausgeführt wird
+# Nur starten, wenn diese Datei direkt ausgeführt wird
 if __name__ == "__main__":
     starte_app()

@@ -1,68 +1,72 @@
-# hilfen.py · Person A · Hilfsfunktionen für das ganze Team
-# Prüfen, Umwandeln, Dateien und Fragen, die mehrere Dateien brauchen.
+# hilfen.py - Person A - Funktionen, die mehrere Dateien brauchen
 
-from pathlib import Path
-
-from src.pfade import DATEN_ORDNER
+from src.pfade import DATEN_ORDNER, lege_daten_ordner_an
 
 
 # ---------- Eingaben prüfen ----------
 
 def ist_nur_ziffern(text):
-    """True, wenn der Text nicht leer ist und nur Ziffern hat."""
+    """True, wenn der Text nur aus Ziffern besteht (nicht leer)."""
+    # isdecimal() ist bei leerem Text, "-5" und "4.5" False
     return text.isdecimal()
 
 
-
 def ist_dezimalzahl(text):
-    """True bei einer Zahl wie 32.50 oder 5 (Ziffern, höchstens ein
-    Punkt). Ein Komma (32,50) ist ungültig.
-    """
-    return ist_nur_ziffern(text.replace(".", "", 1))
+    """True bei Zahlen wie "32.50" oder "5". Ein Komma ist ungültig."""
+    # Höchstens EINEN Punkt entfernen, danach dürfen nur Ziffern
+    # übrig sein: "32.50" wird "3250", "1.2.3" wird "12.3" (ungültig)
+    ohne_punkt = text.replace(".", "", 1)
+    return ist_nur_ziffern(ohne_punkt)
 
 
-def ist_gueltiges_datum(text):
-    """Prüft TT.MM.JJJJ und ob es das Datum wirklich gibt."""
-    if len(text) != 10 or text[2] != "." or text[5] != ".":
+def ist_gueltiges_datum(datum_text):
+    """True bei einem Datum TT.MM.JJJJ, das es wirklich gibt."""
+    # Zuerst die Form: 10 Zeichen mit Punkten an Stelle 2 und 5
+    if len(datum_text) != 10:
         return False
-    if not ist_nur_ziffern(text[0:2] + text[3:5] + text[6:10]):
+    if datum_text[2] != "." or datum_text[5] != ".":
         return False
-    tag = int(text[0:2])
-    monat_nummer = int(text[3:5])
-    jahr = int(text[6:10])
+    # Alle anderen Zeichen müssen Ziffern sein
+    if not ist_nur_ziffern(datum_text[0:2] + datum_text[3:5]
+                           + datum_text[6:10]):
+        return False
+    # Erst jetzt ist int() sicher
+    tag = int(datum_text[0:2])
+    monat_nummer = int(datum_text[3:5])
+    jahr = int(datum_text[6:10])
     if monat_nummer < 1 or monat_nummer > 12:
         return False
-    if tag < 1 or tag > zaehle_tage_im_monat(monat_nummer, jahr):
-        return False
-    return True
+    return 1 <= tag <= zaehle_tage_im_monat(monat_nummer, jahr)
 
 
-def ist_gueltige_uhrzeit(text):
-    """Prüft HH:MM von 00:00 bis 23:59 (7:30 ist ungültig)."""
-    if len(text) != 5 or text[2] != ":":
+def ist_gueltige_uhrzeit(uhrzeit_text):
+    """True bei einer Uhrzeit HH:MM von 00:00 bis 23:59."""
+    if len(uhrzeit_text) != 5 or uhrzeit_text[2] != ":":
         return False
-    if not ist_nur_ziffern(text[0:2] + text[3:5]):
+    if not ist_nur_ziffern(uhrzeit_text[0:2] + uhrzeit_text[3:5]):
         return False
-    stunden = int(text[0:2])
-    minuten = int(text[3:5])
+    stunden = int(uhrzeit_text[0:2])
+    minuten = int(uhrzeit_text[3:5])
     return stunden <= 23 and minuten <= 59
 
 
-def ist_gueltiger_monat(text):
-    """Prüft MM.JJJJ, Monat 01 bis 12."""
-    if len(text) != 7 or text[2] != ".":
+def ist_gueltiger_monat(monat_text):
+    """True bei einem Monat MM.JJJJ mit MM von 01 bis 12."""
+    if len(monat_text) != 7 or monat_text[2] != ".":
         return False
-    if not ist_nur_ziffern(text[0:2] + text[3:7]):
+    if not ist_nur_ziffern(monat_text[0:2] + monat_text[3:7]):
         return False
-    monat_nummer = int(text[0:2])
+    monat_nummer = int(monat_text[0:2])
     return 1 <= monat_nummer <= 12
 
 
-# ---------- Datum, Zeit und Dauer umwandeln ----------
+# ---------- Rechnen und umwandeln ----------
 
 def zaehle_tage_im_monat(monat_nummer, jahr):
-    """Tage des Monats. Februar: 29 im Schaltjahr, sonst 28."""
+    """Anzahl Tage eines Monats (Februar im Schaltjahr: 29)."""
     if monat_nummer == 2:
+        # Schaltjahr: durch 4 teilbar, aber nicht durch 100,
+        # ausser es ist auch durch 400 teilbar
         if jahr % 4 == 0 and (jahr % 100 != 0 or jahr % 400 == 0):
             return 29
         return 28
@@ -71,62 +75,50 @@ def zaehle_tage_im_monat(monat_nummer, jahr):
     return 31
 
 
-def wandle_zeit_in_minuten_um(text):
-    """Wandelt "07:30" in Minuten um: 7 * 60 + 30 = 450."""
-    stunden = int(text[0:2])
-    minuten = int(text[3:5])
+def wandle_zeit_in_minuten_um(uhrzeit):
+    """Minuten seit Mitternacht: "07:30" wird 7 * 60 + 30 = 450."""
+    stunden = int(uhrzeit[0:2])
+    minuten = int(uhrzeit[3:5])
     return stunden * 60 + minuten
 
 
 def wandle_minuten_in_text_um(gesamt_min):
-    """Wandelt Minuten in Text um: 525 wird zu "8 Std 45 Min"."""
+    """Aus 525 Minuten wird der Text "8 Std 45 Min"."""
     stunden = gesamt_min // 60
-    rest = gesamt_min % 60
-    return f"{stunden} Std {rest:02d} Min"
+    rest_minuten = gesamt_min % 60
+    # :02d schreibt die Zahl immer mit 2 Stellen, z. B. 05
+    return f"{stunden} Std {rest_minuten:02d} Min"
 
 
 def berechne_arbeitszeit_min(eintrag):
     """Arbeitszeit in Minuten: Ende minus Start minus Pause."""
-    start = wandle_zeit_in_minuten_um(eintrag["start"])
-    ende = wandle_zeit_in_minuten_um(eintrag["ende"])
-    return ende - start - eintrag["pause_min"]
+    start_min = wandle_zeit_in_minuten_um(eintrag["start"])
+    ende_min = wandle_zeit_in_minuten_um(eintrag["ende"])
+    return ende_min - start_min - eintrag["pause_min"]
 
 
 # ---------- Einträge ----------
 
-def behalte_eintraege_des_monats(eintraege, monat):
-    """Behält nur die Einträge, deren Datum im Monat liegt."""
-    monats_eintraege = []
-    for eintrag in eintraege:
-        # Ab Position 3 steht der Monat: "05.10.2026" -> "10.2026"
-        if eintrag["datum"][3:] == monat:
-            monats_eintraege.append(eintrag)
-    return monats_eintraege
-
-
-def sortiere_eintraege_nach_datum(eintraege):
-    """Gibt die Einträge nach Datum sortiert zurück.
-    Das klappt als Text nur, wenn alle im selben Monat liegen, weil der
-    Tag immer 2 Stellen hat. Pro Datum gibt es nur einen Eintrag.
-    """
+def filtere_eintraege_nach_monat(eintraege, monat):
+    """Alle Einträge eines Monats, nach Datum sortiert."""
+    # Schritt 1: Daten des Monats sammeln. datum[3:] schneidet den
+    # Tag weg: aus "05.10.2026" wird "10.2026"
     datumsliste = []
     for eintrag in eintraege:
-        datumsliste.append(eintrag["datum"])
+        if eintrag["datum"][3:] == monat:
+            datumsliste.append(eintrag["datum"])
 
-    sortiert = []
-    for datum in sorted(datumsliste):
+    # Schritt 2: sortieren. Als Text klappt das, weil Monat und Jahr
+    # gleich sind und der Tag immer 2 Stellen hat
+    datumsliste.sort()
+
+    # Schritt 3: zu jedem Datum den Eintrag holen (pro Datum nur einer)
+    monats_eintraege = []
+    for datum in datumsliste:
         for eintrag in eintraege:
             if eintrag["datum"] == datum:
-                sortiert.append(eintrag)
-    return sortiert
-
-
-def filtere_eintraege_nach_monat(eintraege, monat):
-    """Gibt alle Einträge eines Monats zurück, nach Datum sortiert.
-    Wird von US-07, US-08, US-11 und US-12 gebraucht.
-    """
-    monats_eintraege = behalte_eintraege_des_monats(eintraege, monat)
-    return sortiere_eintraege_nach_datum(monats_eintraege)
+                monats_eintraege.append(eintrag)
+    return monats_eintraege
 
 
 def hat_eintrag_fuer_datum(eintraege, datum):
@@ -140,7 +132,7 @@ def hat_eintrag_fuer_datum(eintraege, datum):
 # ---------- Rapport: Termin und Dateiname ----------
 
 def berechne_abgabetermin(monat):
-    """Letzter Tag des Monats: "10.2026" wird zu "31.10.2026"."""
+    """Letzter Tag des Monats: aus "10.2026" wird "31.10.2026"."""
     monat_nummer = int(monat[0:2])
     jahr = int(monat[3:7])
     letzter_tag = zaehle_tage_im_monat(monat_nummer, jahr)
@@ -148,55 +140,49 @@ def berechne_abgabetermin(monat):
 
 
 def baue_rapport_dateiname(monat):
-    """Dateiname des Rapports: "10.2026" wird "rapport_10_2026.txt"."""
+    """Aus "10.2026" wird "rapport_10_2026.txt"."""
     return "rapport_" + monat[0:2] + "_" + monat[3:7] + ".txt"
 
 
 def baue_rapport_pfad(monat, ordner=DATEN_ORDNER):
-    """Voller Pfad des Rapports (normal im Ordner daten/)."""
-    return ordner / baue_rapport_dateiname(monat)
+    """Ordner und Dateiname, z. B. "daten/rapport_10_2026.txt"."""
+    return ordner + "/" + baue_rapport_dateiname(monat)
 
 
 # ---------- Dateien lesen und schreiben ----------
 
 def lese_zeilen_aus_datei(pfad):
-    """Liest alle Zeilen einer Textdatei und gibt sie als Liste zurück.
-    Gibt None zurück, wenn es die Datei nicht gibt oder sie nicht
-    gelesen werden darf. Die App stürzt in beiden Fällen nicht ab.
+    """Gibt die Zeilen einer Textdatei als Liste zurück. Gibt None
+    zurück, wenn die Datei fehlt oder nicht gelesen werden darf.
     """
     try:
-        # utf-8-sig: ein BOM am Dateianfang (z. B. von Notepad) wird
-        # entfernt. errors="replace": ein kaputtes Zeichen wird zu einem
-        # Ersatzzeichen, die Zeile ist dann ungültig und wird
-        # übersprungen
+        # utf-8-sig: auch Dateien aus dem Windows-Editor funktionieren
+        # errors="ignore": unlesbare Zeichen werden weggelassen
         with open(pfad, "r", encoding="utf-8-sig",
-                  errors="replace") as datei:
-            zeilen = []
-            for zeile in datei:
-                # Ersatzzeichen durch ? ersetzen, damit sich die Zeile
-                # in jeder Konsole ausgeben lässt
-                zeilen.append(zeile.replace("�", "?"))
-            return zeilen
+                  errors="ignore") as datei:
+            return datei.readlines()
     except FileNotFoundError:
         return None
     except PermissionError:
-        print(f"Datei kann nicht gelesen werden: {Path(pfad).name}")
+        print(f"Datei kann nicht gelesen werden: {pfad}")
         return None
 
 
 def schreibe_zeilen_in_datei(pfad, zeilen):
     """Schreibt die Zeilen in die Datei. Gibt True zurück, wenn es
-    geklappt hat, sonst False und eine Meldung.
+    geklappt hat, sonst False.
     """
+    # Falls jemand den Ordner daten/ gelöscht hat: neu anlegen
+    lege_daten_ordner_an()
     try:
-        # Ordner anlegen, falls es ihn nicht (mehr) gibt
-        Path(pfad).parent.mkdir(parents=True, exist_ok=True)
+        # "w" überschreibt den alten Inhalt der Datei
         with open(pfad, "w", encoding="utf-8") as datei:
             for zeile in zeilen:
                 datei.write(zeile + "\n")
-    except OSError as fehler:
-        print(f"Speichern nicht möglich ({Path(pfad).name}): "
-              f"{fehler.strerror}")
+    except OSError:
+        # OSError ist der Oberbegriff für Datei-Fehler,
+        # z. B. wenn die Datei schreibgeschützt ist
+        print(f"Speichern nicht möglich: {pfad}")
         return False
     return True
 
@@ -209,20 +195,20 @@ def lies_eingabe(frage):
 
 
 def frage_ja_nein(frage):
-    """Fragt, bis "j" oder "n" eingegeben wird (auch J und N gelten).
-    Gibt True bei "j" zurück.
+    """Fragt, bis j oder n kommt (J und N gelten auch).
+    Gibt True bei j zurück.
     """
     while True:
-        eingabe = lies_eingabe(frage + " ").lower()
-        if eingabe == "j" or eingabe == "n":
-            return eingabe == "j"
+        antwort = lies_eingabe(frage + " ").lower()
+        if antwort == "j" or antwort == "n":
+            return antwort == "j"
         print("Bitte j oder n eingeben.")
 
 
 def frage_monat():
     """Fragt den Monat, bis er gültig ist, und gibt ihn zurück."""
     while True:
-        eingabe = lies_eingabe("Monat (MM.JJJJ): ")
-        if ist_gueltiger_monat(eingabe):
-            return eingabe
+        monat = lies_eingabe("Monat (MM.JJJJ): ")
+        if ist_gueltiger_monat(monat):
+            return monat
         print("Ungültiger Monat (MM.JJJJ).")

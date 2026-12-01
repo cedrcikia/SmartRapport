@@ -1,4 +1,5 @@
-# erfassung.py · Person B · Arbeitstag und Pause erfassen (US-04, US-05)
+# erfassung.py - Person B - US-04 und US-05
+# Arbeitstag und Pause erfassen
 
 from src.hilfen import (berechne_arbeitszeit_min, hat_eintrag_fuer_datum,
                         ist_gueltige_uhrzeit, ist_gueltiges_datum,
@@ -9,13 +10,14 @@ from src.speicher import speichere_eintraege
 
 
 def frage_datum(eintraege):
-    """US-04: fragt ein Datum, bis es gültig ist und noch frei ist."""
+    """US-04: fragt ein Datum, bis es gültig und noch frei ist."""
+    # while True läuft, bis return die Funktion beendet
     while True:
         datum = lies_eingabe("Datum (TT.MM.JJJJ): ")
         if not ist_gueltiges_datum(datum):
             print("Ungültiges Datum (TT.MM.JJJJ).")
         elif hat_eintrag_fuer_datum(eintraege, datum):
-            # pro Datum höchstens ein Eintrag (Festlegung 2)
+            # pro Datum ist nur ein Eintrag erlaubt
             print("Für dieses Datum gibt es schon einen Eintrag.")
         else:
             return datum
@@ -30,18 +32,19 @@ def frage_uhrzeit(frage):
         print("Ungültige Uhrzeit (HH:MM).")
 
 
-def frage_pause(max_min):
-    """US-05: fragt die Pause, sie muss kürzer als max_min sein."""
+def frage_pause(dauer_min):
+    """US-05: fragt die Pause in Minuten. Sie muss kürzer sein als
+    dauer_min (Zeit von Start bis Ende).
+    """
     while True:
         eingabe = lies_eingabe("Pause in Minuten: ")
-        # nur ganze Zahlen erlaubt: leer, -5, 4.5 und abc fallen weg
+        # leer, -5, 4.5 und abc sind keine reinen Ziffern
         if not ist_nur_ziffern(eingabe):
             print("Ungültige Pause.")
-        elif int(eingabe) >= max_min:
+        elif int(eingabe) >= dauer_min:
             print("Die Pause muss kürzer sein als die Zeit zwischen "
                   "Start und Ende.")
         else:
-            # int() erst hier: ungültige Eingaben kommen nicht so weit
             return int(eingabe)
 
 
@@ -53,23 +56,22 @@ def frage_eintrag(eintraege):
     start = frage_uhrzeit("Start (HH:MM): ")
     ende = frage_uhrzeit("Ende (HH:MM): ")
 
-    # Ende muss am selben Tag nach dem Start liegen, sonst nur Ende neu
+    # Liegt das Ende nicht nach dem Start, nur das Ende neu fragen
     start_min = wandle_zeit_in_minuten_um(start)
     while wandle_zeit_in_minuten_um(ende) <= start_min:
         print("Das Ende muss nach dem Start liegen.")
         ende = frage_uhrzeit("Ende (HH:MM): ")
 
-    # die Pause muss kürzer sein als die Zeit zwischen Start und Ende
-    max_min = wandle_zeit_in_minuten_um(ende) - start_min
-    pause = frage_pause(max_min)
+    dauer_min = wandle_zeit_in_minuten_um(ende) - start_min
+    pause = frage_pause(dauer_min)
 
-    # Eintrag als Dictionary (pause_min ist int, der Rest Text)
+    # pause_min ist eine Zahl, die anderen Werte sind Text
     return {"datum": datum, "start": start, "ende": ende,
             "pause_min": pause}
 
 
 def trage_arbeitstag_ein(eintraege):
-    """US-04 und US-05: fragt alles, hängt den Eintrag an, speichert."""
+    """US-04 und US-05: fragt einen Eintrag, speichert ihn."""
     eintrag = frage_eintrag(eintraege)
     arbeits_min = berechne_arbeitszeit_min(eintrag)
     print(f"Arbeitszeit: {wandle_minuten_in_text_um(arbeits_min)}")

@@ -1,27 +1,26 @@
-# verwaltung.py · Person C · Einträge anzeigen, ändern, löschen
-# (US-07, US-08)
+# verwaltung.py - Person C - US-07 und US-08
+# Einträge anzeigen, ändern und löschen
 
 from src.erfassung import frage_eintrag
 from src.hilfen import (berechne_arbeitszeit_min,
                         filtere_eintraege_nach_monat, frage_ja_nein,
-                        frage_monat, lies_eingabe,
+                        frage_monat, ist_nur_ziffern, lies_eingabe,
                         wandle_minuten_in_text_um)
 from src.speicher import speichere_eintraege
 
 
 def baue_eintragszeilen(monats_eintraege):
-    """Eine Zeile pro Eintrag (ab 1 nummeriert), am Schluss das Total.
-    Wird von zeige_liste (US-07, US-08) und vom Rapport (US-12)
-    gebraucht, so sieht die Liste überall gleich aus.
+    """Baut für jeden Eintrag eine nummerierte Zeile und am Schluss
+    das Total. Die Liste (US-07) und der Rapport (US-12) nutzen sie.
     """
     zeilen = []
-    nummer = 0
+    laufnummer = 0
     total_min = 0
     for eintrag in monats_eintraege:
-        nummer += 1
+        laufnummer += 1
         arbeits_min = berechne_arbeitszeit_min(eintrag)
         total_min += arbeits_min
-        zeilen.append(f"{nummer}. {eintrag['datum']}  "
+        zeilen.append(f"{laufnummer}. {eintrag['datum']}  "
                       f"{eintrag['start']}-{eintrag['ende']}  "
                       f"Pause {eintrag['pause_min']} Min  "
                       f"{wandle_minuten_in_text_um(arbeits_min)}")
@@ -30,15 +29,13 @@ def baue_eintragszeilen(monats_eintraege):
 
 
 def zeige_liste(monats_eintraege):
-    """Zeigt die Einträge eines Monats (nicht leer) nummeriert mit
-    Total.
-    """
+    """Gibt die Zeilen der Einträge auf dem Bildschirm aus."""
     for zeile in baue_eintragszeilen(monats_eintraege):
         print(zeile)
 
 
 def zeige_eintraege(eintraege):
-    """US-07: fragt den Monat und zeigt die Einträge dieses Monats."""
+    """US-07: fragt den Monat und zeigt dessen Einträge."""
     monat = frage_monat()
     monats_eintraege = filtere_eintraege_nach_monat(eintraege, monat)
     if len(monats_eintraege) == 0:
@@ -48,19 +45,17 @@ def zeige_eintraege(eintraege):
 
 
 def waehle_eintrag(monats_eintraege):
-    """Fragt die Nummer, bis sie in der Liste vorkommt, und gibt den
-    gewählten Eintrag zurück (Nummer 1 ist Index 0).
+    """Fragt die Nummer eines Eintrags, bis sie gültig ist, und gibt
+    den Eintrag zurück.
     """
-    # Gültige Nummern als Text sammeln ("1", "2", ...), damit eine
-    # Eingabe wie "abc" nicht zum Absturz führt
-    gueltige_nummern = []
-    for nummer in range(1, len(monats_eintraege) + 1):
-        gueltige_nummern.append(str(nummer))
-
+    anzahl = len(monats_eintraege)
     eingabe = lies_eingabe("Nummer: ")
-    while eingabe not in gueltige_nummern:
+    # Erst auf Ziffern prüfen, dann int(): "abc" stürzt so nicht ab
+    while (not ist_nur_ziffern(eingabe)
+           or int(eingabe) < 1 or int(eingabe) > anzahl):
         print("Ungültige Nummer.")
         eingabe = lies_eingabe("Nummer: ")
+    # Die Liste beginnt bei 0, die Anzeige bei 1
     return monats_eintraege[int(eingabe) - 1]
 
 
@@ -74,8 +69,8 @@ def frage_aendern_oder_loeschen():
 
 
 def aendere_eintrag(eintraege, eintrag):
-    """US-08: ersetzt den Eintrag durch neu abgefragte Werte."""
-    # Alten Eintrag zuerst entfernen, damit sein Datum wieder frei ist
+    """US-08: ersetzt den Eintrag durch neue Werte."""
+    # Zuerst entfernen, damit sein Datum wieder frei ist
     eintraege.remove(eintrag)
     neuer_eintrag = frage_eintrag(eintraege)
     eintraege.append(neuer_eintrag)
@@ -83,16 +78,14 @@ def aendere_eintrag(eintraege, eintrag):
 
 
 def loesche_eintrag(eintraege, eintrag):
-    """US-08: löscht den Eintrag nach Rückfrage und speichert."""
+    """US-08: löscht den Eintrag nach Rückfrage."""
     if frage_ja_nein("Wirklich löschen? (j/n)"):
         eintraege.remove(eintrag)
         speichere_eintraege(eintraege)
 
 
 def aendere_oder_loesche_eintrag(eintraege):
-    """US-08: Eintrag eines Monats über seine Nummer wählen, danach
-    ändern (1) oder löschen (2).
-    """
+    """US-08: Monat und Eintrag wählen, dann ändern oder löschen."""
     monat = frage_monat()
     monats_eintraege = filtere_eintraege_nach_monat(eintraege, monat)
     if len(monats_eintraege) == 0:

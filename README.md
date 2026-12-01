@@ -301,12 +301,12 @@ Jede Eingabe wird geprüft, bevor sie verwendet wird. Bei einem Fehler zeigt die
 So sieht die Prüfung der Pause aus (`src/erfassung.py`):
 
 ```python
-def frage_pause(max_min):
+def frage_pause(dauer_min):
     while True:
         eingabe = lies_eingabe("Pause in Minuten: ")
         if not ist_nur_ziffern(eingabe):
             print("Ungültige Pause.")
-        elif int(eingabe) >= max_min:
+        elif int(eingabe) >= dauer_min:
             print("Die Pause muss kürzer sein als die Zeit zwischen "
                   "Start und Ende.")
         else:
@@ -348,12 +348,13 @@ Der Zugriff auf Dateien steckt an genau zwei Stellen in `src/hilfen.py` (`lese_z
 
 ```python
 try:
-    with open(pfad, "r", encoding="utf-8-sig", errors="replace") as datei:
-        ...
+    with open(pfad, "r", encoding="utf-8-sig",
+              errors="ignore") as datei:
+        return datei.readlines()
 except FileNotFoundError:
     return None
 except PermissionError:
-    print(f"Datei kann nicht gelesen werden: {Path(pfad).name}")
+    print(f"Datei kann nicht gelesen werden: {pfad}")
     return None
 ```
 
@@ -362,9 +363,9 @@ except PermissionError:
 | `stunden.txt` fehlt oder wurde gelöscht | startet mit einer leeren Liste, die Datei wird beim nächsten Speichern neu angelegt |
 | `einstellungen.txt` fehlt | die Standardwerte gelten und die Datei wird neu angelegt |
 | Der Ordner `daten/` fehlt | er wird beim Start und beim Speichern neu angelegt |
-| Die Datei ist schreibgeschützt | die App zeigt `Speichern nicht möglich (...)` und läuft weiter |
+| Die Datei ist schreibgeschützt | die App zeigt `Speichern nicht möglich: ...` und läuft weiter |
 | Eine Zeile ist kaputt oder das Datum doppelt | die Zeile wird mit `Zeile 2 übersprungen: ...` gemeldet, die anderen werden geladen |
-| Kaputte Zeichen oder ein BOM am Dateianfang | kaputte Zeichen machen nur die Zeile ungültig, ein BOM wird entfernt |
+| Unlesbare Zeichen in der Datei | sie werden weggelassen. Ist eine Zeile dadurch ungültig, wird sie übersprungen |
 
 ---
 
@@ -388,7 +389,7 @@ except PermissionError:
 ## Implementation
 
 ### Technologie
-* Python 3.x, nur die Standardbibliothek (`os`, `pathlib`, `datetime`). Keine externen Bibliotheken.
+* Python 3.x, nur die Standardbibliothek (`os`, `datetime`). Keine externen Bibliotheken.
 * Konsolenanwendung, ohne Website und ohne Zusatzprogramme.
 
 ### Projektstruktur
@@ -439,12 +440,12 @@ starte_app()                                                   main.py
 │   ├── lege_daten_ordner_an()                                 pfade.py
 │   ├── lade_einstellungen()                                   einstellungen.py
 │   │   ├── lese_zeilen_aus_datei()                            hilfen.py
-│   │   └── uebernimm_zeile()
+│   │   └── uebernimm_einstellung_aus_zeile()
 │   ├── lade_eintraege()                                       speicher.py
 │   │   ├── lese_zeilen_aus_datei()
 │   │   └── wandle_zeile_in_eintrag_um() → ist_gueltige_zeile()
 │   └── zeige_erinnerung()                                     erinnerung.py
-│       └── baue_erinnerung_text() → berechne_abgabetermin(), baue_tage_text()
+│       └── baue_erinnerung_text() → berechne_abgabetermin(), baue_rapport_pfad()
 └── Menü-Schleife → fuehre_menuepunkt_aus()
     ├── 1  trage_arbeitstag_ein()                              erfassung.py
     │      ├── frage_eintrag() → frage_datum(), frage_uhrzeit(), frage_pause()
@@ -483,7 +484,7 @@ Jede Funktion gehört zu einer der drei Gruppen (Empfehlung für das Programmdes
 | **Ablauf** | Input, Processing und Output verbinden | `starte_app`, `fuehre_menuepunkt_aus`, `trage_arbeitstag_ein`, `aendere_eintrag`, `loesche_eintrag`, `aendere_stundenlohn` |
 
 ### Starten
-Im Hauptordner des Projekts:
+Immer im Hauptordner des Projekts starten, sonst findet die App den Ordner `daten/` nicht:
 
 ```
 python main.py
@@ -502,4 +503,4 @@ python -m tests.alle_tests
 * `daten/stunden.txt`: alle Einträge, eine Zeile pro Tag (`05.10.2026;07:30;17:00;45`).
 * `daten/einstellungen.txt`: Stundenlohn, Sollzeit, Zuschlag und Abzüge (`schluessel=wert`).
 * `daten/rapport_MM_JJJJ.txt`: der gespeicherte Rapport eines Monats.
-* `os`: legt den Ordner `daten/` an. `pathlib`: baut die Dateipfade und prüft, ob eine Datei existiert. `datetime`: liefert das heutige Datum für die Erinnerung.
+* `os`: legt den Ordner `daten/` an und prüft, ob eine Datei existiert. `datetime`: liefert das heutige Datum für die Erinnerung.
