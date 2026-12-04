@@ -1,90 +1,88 @@
 # main.py - Person B - Hauptmenü von SmartRapport
 # Start der App im Hauptordner: python main.py
 
+import os
 from datetime import date
 
 from src.berechnung import zeige_uebersicht
-from src.einstellungen import (aendere_sollzeit, aendere_stundenlohn,
-                               aendere_zuschlag_und_abzuege,
+from src.einstellungen import (aendere_einstellungen,
+                               frage_erste_einstellungen,
                                lade_einstellungen)
 from src.erfassung import trage_arbeitstag_ein
 from src.erinnerung import zeige_erinnerung
-from src.hilfen import lies_eingabe
-from src.pfade import lege_daten_ordner_an
+from src.hilfen import frage_menue
+from src.pfade import EINSTELLUNGEN_DATEI, lege_daten_ordner_an
 from src.rapport import speichere_rapport
 from src.speicher import lade_eintraege
 from src.verwaltung import aendere_oder_loesche_eintrag, zeige_eintraege
 
 
-def zeige_hauptmenue():
-    """Zeigt das Hauptmenü."""
+def frage_hauptmenue():
+    """Zeigt das Hauptmenü und gibt die gewählte Nummer zurück."""
     print()
     print("[SMARTRAPPORT - HAUPTMENÜ]")
-    print("1. Arbeitstag eintragen")
-    print("2. Einträge anzeigen")
-    print("3. Eintrag ändern oder löschen")
-    print("4. Übersicht anzeigen")
-    print("5. Rapport speichern")
-    print("6. Stundenlohn ändern")
-    print("7. Sollzeit ändern")
-    print("8. Zuschlag und Abzüge ändern")
-    print("9. Beenden")
+    return frage_menue(["Arbeitstag eintragen",
+                        "Einträge anzeigen",
+                        "Eintrag ändern oder löschen",
+                        "Übersicht anzeigen",
+                        "Rapport speichern",
+                        "Einstellungen ändern",
+                        "Beenden"], False)
 
 
 def fuehre_menuepunkt_aus(wahl, eintraege, einstellungen):
     """Führt den Menüpunkt aus. False heisst: App beenden."""
-    if wahl == "1":
+    if wahl == 1:
         trage_arbeitstag_ein(eintraege)
-    elif wahl == "2":
+    elif wahl == 2:
         zeige_eintraege(eintraege)
-    elif wahl == "3":
+    elif wahl == 3:
         aendere_oder_loesche_eintrag(eintraege)
-    elif wahl == "4":
+    elif wahl == 4:
         zeige_uebersicht(eintraege, einstellungen)
-    elif wahl == "5":
+    elif wahl == 5:
         speichere_rapport(eintraege, einstellungen)
-    elif wahl == "6":
-        aendere_stundenlohn(einstellungen)
-    elif wahl == "7":
-        aendere_sollzeit(einstellungen)
-    elif wahl == "8":
-        aendere_zuschlag_und_abzuege(einstellungen)
-    elif wahl == "9":
+    elif wahl == 6:
+        aendere_einstellungen(einstellungen)
+    else:
         print("Auf Wiedersehen!")
         return False
-    else:
-        print("Ungültige Wahl.")
     return True
 
 
 def lade_startdaten():
     """Lädt beim Start die Einstellungen und Einträge und zeigt die
-    Erinnerung an den Abgabetermin.
+    Erinnerung an den Abgabetermin. Beim ersten Start fragt sie
+    zuerst Stundenlohn und Sollzeit.
     """
     lege_daten_ordner_an()
+    # Gibt es die Einstellungen noch nicht, ist es der erste Start
+    erster_start = not os.path.exists(EINSTELLUNGEN_DATEI)
     einstellungen = lade_einstellungen()
+    if erster_start:
+        frage_erste_einstellungen(einstellungen)
     eintraege = lade_eintraege()
     zeige_erinnerung(date.today())
     return einstellungen, eintraege
 
 
 def starte_app():
-    """Startet die App und zeigt das Menü, bis 9 gewählt wird."""
-    einstellungen, eintraege = lade_startdaten()
-    menue_laeuft = True
+    """Startet die App und zeigt das Menü, bis Beenden gewählt wird."""
     # try/except: Strg+C oder Strg+Z beenden die App ohne Fehlertext.
     # Gespeichert ist schon alles, weil jede Änderung sofort gespeichert
-    # wird.
+    # wird. Eine Zeile reicht für beide Fehlerarten.
     try:
+        einstellungen, eintraege = lade_startdaten()
+        menue_laeuft = True
         while menue_laeuft:
-            zeige_hauptmenue()
-            wahl = lies_eingabe("Deine Wahl: ")
-            menue_laeuft = fuehre_menuepunkt_aus(wahl, eintraege,
-                                                 einstellungen)
-    except KeyboardInterrupt:
-        print()
-        print("Programm beendet.")
-    except EOFError:
+            try:
+                wahl = frage_hauptmenue()
+                menue_laeuft = fuehre_menuepunkt_aus(wahl, eintraege,
+                                                     einstellungen)
+            except ValueError:
+                # ausgelöst von lies_eingabe, wenn jemand z eingibt
+                print("Zurück zum Hauptmenü.")
+    except (KeyboardInterrupt, EOFError):
         print()
         print("Programm beendet.")
 
