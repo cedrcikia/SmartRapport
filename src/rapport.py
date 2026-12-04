@@ -5,9 +5,8 @@ import os
 
 from src.berechnung import baue_uebersicht_zeilen, berechne_monat
 from src.hilfen import (baue_rapport_dateiname, baue_rapport_pfad,
-                        berechne_abgabetermin,
-                        filtere_eintraege_nach_monat, frage_ja_nein,
-                        frage_monat, schreibe_zeilen_in_datei)
+                        berechne_abgabetermin, frage_ja_nein,
+                        frage_monats_eintraege, schreibe_zeilen_in_datei)
 from src.verwaltung import baue_eintragszeilen
 
 TRENNLINIE = "-" * 40
@@ -28,10 +27,8 @@ def baue_rapport(monat, monats_eintraege, einstellungen):
 
 def speichere_rapport(eintraege, einstellungen):
     """US-12: Fragt den Monat und speichert den Rapport."""
-    monat = frage_monat()
-    monats_eintraege = filtere_eintraege_nach_monat(eintraege, monat)
+    monat, monats_eintraege = frage_monats_eintraege(eintraege)
     if len(monats_eintraege) == 0:
-        print("Keine Einträge - Rapport nicht erstellt.")
         return
 
     pfad = baue_rapport_pfad(monat)

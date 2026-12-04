@@ -27,10 +27,6 @@ SmartRapport/
 │   ├── rapport.py          # Rapport als Textdatei (US-12)
 │   ├── speicher.py         # Einträge speichern und laden (US-06)
 │   └── verwaltung.py       # Einträge anzeigen, ändern, löschen (US-07, US-08)
-├── tests/                  # automatische Tests
-│   ├── alle_tests.py       # startet alle Tests
-│   ├── test_*.py
-│   └── testdaten/          # Beispieldateien für die Tests
 ├── daten/                  # wird von der App angelegt (stunden.txt, einstellungen.txt, Rapporte)
 └── docs/
     └── teamplan.md         # diese Datei
@@ -44,7 +40,7 @@ Der Ordner `daten/` kommt nicht ins Git (siehe `.gitignore`). So landen die echt
 
 1. **Jede Person bearbeitet nur ihre eigenen Dateien.** Nur so gibt es keine Konflikte in Git. `main.py` gehört B. Wer etwas im Menü braucht, sagt es B.
 2. **Die Funktionsnamen unten sind fix.** Sie sind unser Vertrag. Namen, Parameter und Rückgabewerte ändern wir nur gemeinsam im Team.
-3. **Niemand wartet auf andere.** Jede Person testet mit den Testdaten und den Tests.
+3. **Niemand wartet auf andere.** Jede Person probiert ihre Funktionen selbst in der App aus.
 4. **Regelmässig committen, mit eigenem Namen.** Die Dozierenden prüfen die Beiträge über die Commits.
 5. **Jede Zeile erklären können.** Bei jeder Funktion steht ein Kommentar in eigenen Worten. In der Fragerunde muss jede Person ihren Code Zeile für Zeile erklären können (Projektrichtlinien, Kap. 4 und 6).
 6. **KI-Nutzung deklarieren.** KI darf helfen (Debuggen, Erklären, Sparring), muss aber angegeben werden. KI-generierte Projekte werden nicht akzeptiert.
@@ -62,6 +58,7 @@ Der Ordner `daten/` kommt nicht ins Git (siehe `.gitignore`). So landen die echt
 * **`eingabe`** ist das, was die Person getippt hat.
 * Schlüssel in Dictionaries sind klein geschrieben (`"ahv"`, nicht `"AHV"`).
 * **Eingaben nur über `lies_eingabe`.** So werden Leerzeichen am Rand überall ignoriert.
+* **`z` bricht überall ab.** `lies_eingabe` zeigt bei jeder Frage `[z = zurück]` und löst bei `z` einen `ValueError` aus. `main.py` fängt ihn auf und zeigt das Hauptmenü. Darum ändert eine Funktion Listen und Dateien erst, wenn alle Eingaben da sind.
 * **Dateizugriffe nur über `lese_zeilen_aus_datei` und `schreibe_zeilen_in_datei`.** Dort stehen die `try`/`except`-Blöcke (`FileNotFoundError`, `PermissionError`, `OSError`). So stürzt die App nicht ab, wenn eine Datei fehlt, gelöscht wird oder nicht beschreibbar ist.
 
 ---
@@ -113,7 +110,6 @@ Der Ordner `daten/` kommt nicht ins Git (siehe `.gitignore`). So landen die echt
 | `ist_dezimalzahl(text)` | `True`/`False` | Zahl wie `32.50` oder `5`, Komma ist ungültig |
 | `ist_gueltiges_datum(text)` | `True`/`False` | prüft `TT.MM.JJJJ` und ob das Datum existiert |
 | `ist_gueltige_uhrzeit(text)` | `True`/`False` | prüft `HH:MM` von `00:00` bis `23:59` |
-| `ist_gueltiger_monat(text)` | `True`/`False` | prüft `MM.JJJJ` |
 | `zaehle_tage_im_monat(monat_nummer, jahr)` | Zahl | Tage des Monats, Februar mit Schaltjahr |
 | `wandle_zeit_in_minuten_um(text)` | Zahl | `"07:30"` wird zu `450` |
 | `wandle_minuten_in_text_um(gesamt_min)` | Text | `525` wird zu `"8 Std 45 Min"` |
@@ -126,8 +122,11 @@ Der Ordner `daten/` kommt nicht ins Git (siehe `.gitignore`). So landen die echt
 | `lese_zeilen_aus_datei(pfad)` | Liste oder `None` | liest alle Zeilen einer Textdatei. Fehlt die Datei oder darf sie nicht gelesen werden, kommt `None` (mit `try`/`except`, kein Absturz). Kaputte Zeichen werden zu `?` |
 | `schreibe_zeilen_in_datei(pfad, zeilen)` | `True`/`False` | schreibt die Zeilen in die Datei und legt einen fehlenden Ordner an. Bei einem Fehler (z.B. schreibgeschützt) kommt eine Meldung und `False` (mit `try`/`except`, kein Absturz) |
 | `frage_ja_nein(frage)` | `True`/`False` | fragt `j/n`, bis die Eingabe stimmt (`J` und `N` gelten auch) |
-| `lies_eingabe(frage)` | Text | fragt mit `input()` und entfernt Leerzeichen am Rand. Alle Fragen der App nutzen sie |
-| `frage_monat()` | Text | fragt den Monat, bis er gültig ist |
+| `frage_menue(optionen, mit_zurueck)` | Zahl | zeigt die Optionen als Menü (1, 2, 3 ...) und fragt, bis die Nummer gültig ist. Alle Menüs der App nutzen sie |
+| `lies_eingabe(frage, mit_zurueck)` | Text | fragt mit `input()` und entfernt Leerzeichen am Rand. Hängt `[z = zurück]` an die Frage. Bei `z` löst sie `ValueError` aus, `main.py` fängt ihn auf. Nur das Hauptmenü fragt ohne `z` (`mit_zurueck=False`) |
+| `frage_zahl(frage, minimum, maximum)` | Zahl | fragt eine ganze Zahl in einem Bereich, bis sie gültig ist |
+| `frage_monat()` | Text | fragt Monat und Jahr einzeln und gibt `"MM.JJJJ"` zurück |
+| `frage_monats_eintraege(eintraege)` | Monat und Liste | fragt den Monat und gibt ihn mit den Einträgen dieses Monats zurück. Gibt es keine, erscheint `Keine Einträge für ...` |
 
 ### `src/einstellungen.py` (Person A)
 
@@ -137,18 +136,22 @@ Der Ordner `daten/` kommt nicht ins Git (siehe `.gitignore`). So landen die echt
 | `uebernimm_einstellung_aus_zeile(einstellungen, zeile)` | übernimmt eine Zeile `name=wert`, kaputte Zeilen werden übersprungen |
 | `wandle_prozent_in_text_um(wert)` | `25.0` wird `"25"`, `5.3` bleibt `"5.3"` |
 | `speichere_einstellungen(einstellungen, dateiname)` | schreibt `einstellungen.txt`. Gibt `True` zurück, wenn es geklappt hat |
-| `aendere_stundenlohn(einstellungen)` | US-01 |
+| `frage_stundenlohn()` | US-01: fragt den Stundenlohn, bis er gültig ist |
+| `aendere_stundenlohn(einstellungen)` | US-01: fragt und speichert |
 | `frage_sollzeit_stunden()` | US-02: fragt die Stunden pro Tag (1 bis 24) |
 | `frage_sollzeit_minuten(stunden)` | US-02: fragt die Minuten (0 bis 59) |
 | `aendere_sollzeit(einstellungen)` | US-02 |
 | `frage_prozent(frage)` | fragt einen Prozentwert von 0 bis 100 |
-| `aendere_zuschlag_und_abzuege(einstellungen)` | US-03 |
+| `aendere_prozentsatz(einstellungen, schluessel, name)` | US-03: fragt einen Prozentsatz (Zuschlag, AHV, ALV oder NBU) und speichert ihn |
+| `baue_einstellungs_menue(einstellungen)` | baut die Menüpunkte mit den aktuellen Werten |
+| `aendere_einstellungen(einstellungen)` | zeigt das Einstellungs-Menü, bis die Person `z` eingibt |
+| `frage_erste_einstellungen(einstellungen)` | beim ersten Start: fragt Stundenlohn und Sollzeit. Bei `z` bleiben die Standardwerte |
 
 ### `src/erfassung.py` (Person B)
 
 | Funktion | Zweck |
 |---|---|
-| `frage_datum(eintraege)` | fragt ein Datum ab, bis es gültig ist und noch kein Eintrag dafür existiert. Gibt Text zurück |
+| `frage_datum(eintraege)` | fragt Tag, Monat und Jahr einzeln, bis das Datum existiert und noch kein Eintrag dafür da ist. Gibt `"TT.MM.JJJJ"` zurück |
 | `frage_uhrzeit(frage)` | fragt eine Uhrzeit mit dem Fragetext ab, bis sie gültig ist. Gibt Text zurück |
 | `frage_pause(dauer_min)` | fragt die Pause ab, sie muss kürzer als `dauer_min` sein. Gibt eine Zahl zurück |
 | `frage_eintrag(eintraege)` | fragt Datum, Start, Ende und Pause ab und gibt den neuen Eintrag zurück. Wird auch von US-08 gebraucht |
@@ -179,10 +182,11 @@ Der Ordner `daten/` kommt nicht ins Git (siehe `.gitignore`). So landen die echt
 | `zeige_liste(monats_eintraege)` | gibt diese Zeilen aus |
 | `zeige_eintraege(eintraege)` | US-07: fragt den Monat ab und zeigt die Liste |
 | `waehle_eintrag(monats_eintraege)` | fragt die Nummer, bis sie gültig ist, und gibt den Eintrag zurück |
-| `frage_aendern_oder_loeschen()` | fragt `1` (ändern) oder `2` (löschen), bis die Wahl gültig ist |
-| `aendere_eintrag(eintraege, eintrag)` | US-08: neue Werte abfragen (mit `frage_eintrag`), speichern |
+| `ist_arbeitszeit_gueltig(eintrag)` | `True`, wenn Ende nach Start liegt und die Pause kürzer ist als die Zeit dazwischen |
+| `frage_neuen_eintrag(eintraege, eintrag, wahl)` | fragt den einen Wert, der geändert wird, und gibt eine Kopie des Eintrags mit dem neuen Wert zurück |
+| `aendere_eintrag(eintraege, eintrag)` | US-08: Menü, welcher Wert geändert wird (Datum, Start, Ende, Pause), prüfen, speichern. Beendet mit `z` |
 | `loesche_eintrag(eintraege, eintrag)` | US-08: nach Rückfrage löschen, speichern |
-| `aendere_oder_loesche_eintrag(eintraege)` | US-08: Monat, Nummer und `1` ändern oder `2` löschen |
+| `aendere_oder_loesche_eintrag(eintraege)` | US-08: Monat und Nummer wählen, dann Menü Ändern oder Löschen |
 
 ### `src/berechnung.py` (Person D)
 
@@ -208,10 +212,10 @@ Ablauf beim Start: `lade_startdaten()` (ruft `lege_daten_ordner_an()`, `lade_ein
 
 | Funktion in `main.py` | Zweck |
 |---|---|
-| `zeige_hauptmenue()` | zeigt das Menü mit den Punkten 1 bis 9 |
-| `fuehre_menuepunkt_aus(wahl, eintraege, einstellungen)` | führt den Menüpunkt aus, gibt bei `9` `False` zurück, sonst `True` |
-| `lade_startdaten()` | Ordner `daten/`, Einstellungen, Einträge, Erinnerung |
-| `starte_app()` | Menü-Schleife mit `try`/`except` für `KeyboardInterrupt` und `EOFError` |
+| `frage_hauptmenue()` | zeigt das Menü mit den Punkten 1 bis 7 und gibt die Nummer zurück |
+| `fuehre_menuepunkt_aus(wahl, eintraege, einstellungen)` | führt den Menüpunkt aus, gibt bei `7` `False` zurück, sonst `True` |
+| `lade_startdaten()` | Ordner `daten/`, Einstellungen (beim ersten Start fragen), Einträge, Erinnerung |
+| `starte_app()` | Menü-Schleife mit `try`/`except`: `ValueError` (z) zeigt wieder das Menü, `KeyboardInterrupt` und `EOFError` beenden die App |
 
 | Menüpunkt | Ruft auf | Von |
 |---|---|---|
@@ -220,24 +224,11 @@ Ablauf beim Start: `lade_startdaten()` (ruft `lege_daten_ordner_an()`, `lade_ein
 | 3 Eintrag ändern oder löschen | `aendere_oder_loesche_eintrag(eintraege)` | C |
 | 4 Übersicht anzeigen | `zeige_uebersicht(eintraege, einstellungen)` | D |
 | 5 Rapport speichern | `speichere_rapport(eintraege, einstellungen)` | D |
-| 6 Stundenlohn ändern | `aendere_stundenlohn(einstellungen)` | A |
-| 7 Sollzeit ändern | `aendere_sollzeit(einstellungen)` | A |
-| 8 Zuschlag und Abzüge ändern | `aendere_zuschlag_und_abzuege(einstellungen)` | A |
-| 9 Beenden | `Auf Wiedersehen!` und Programmende | B |
+| 6 Einstellungen ändern | `aendere_einstellungen(einstellungen)` | A |
+| 7 Beenden | `Auf Wiedersehen!` und Programmende | B |
 
 ---
 
-## Tests
-
-Alle Tests liegen im Ordner `tests/` und werden im Hauptordner gestartet:
-
-```
-python -m tests.alle_tests
-```
-
-Ein einzelner Test, z.B. `python -m tests.test_berechnung`. Es gibt Tests für Hilfen, Berechnung, Speicher, Einstellungen, Erinnerung, Rapport und Hauptmenü. Die Beispieldateien liegen in `tests/testdaten/` (`stunden_beispiel.txt` mit 3 gültigen Zeilen, `stunden_fehler.txt` mit einer kaputten Zeile und einem doppelten Datum). Mit `stunden_beispiel.txt` ist das erwartete Ergebnis für den Monat `10.2026` bekannt: 15 Std 30 Min normal, 0 Std 45 Min Überstunden, Brutto CHF 534.22, AHV CHF 28.31, ALV CHF 5.88, NBU CHF 19.98, Netto CHF 480.05.
-
----
 ## Zeitplan (an das Semesterprogramm angepasst)
 
 | Bis wann | Unser Ziel | Meilenstein laut Semesterprogramm |
@@ -268,5 +259,5 @@ Die Präsentation (15 Minuten, alle sprechen) findet in den letzten beiden Semes
 3. **Nur der Punkt als Dezimaltrennzeichen** (Festlegung 5).
 4. **NBU-Satz 3.74 %** in allen Beispielen und als Standardwert (Festlegung 7).
 5. **Auszahlung am 5. des Folgemonats** steht nur im Szenario, wird nicht programmiert.
-6. **Clean-up (16.11.2026):** Ordnerstruktur (`src/`, `tests/`, `daten/`, `docs/`), jede Funktion beginnt mit einem Verb, doppelte Funktionen nur noch in `src/hilfen.py`, einheitliche Namen (siehe Namensregeln).
+6. **Clean-up (16.11.2026):** Ordnerstruktur (`src/`, `daten/`, `docs/`), jede Funktion beginnt mit einem Verb, doppelte Funktionen nur noch in `src/hilfen.py`, einheitliche Namen (siehe Namensregeln).
 7. **Dateifehler (20.11.2026):** Gelöschte, fehlende, schreibgeschützte oder kaputte Dateien werden mit `try`/`except` abgefangen. Die App meldet den Fehler und läuft weiter.

@@ -1,8 +1,7 @@
 # berechnung.py - Person D - US-10 und US-11
 # Überstunden und Lohn eines Monats
 
-from src.hilfen import (berechne_arbeitszeit_min,
-                        filtere_eintraege_nach_monat, frage_monat,
+from src.hilfen import (berechne_arbeitszeit_min, frage_monats_eintraege,
                         wandle_minuten_in_text_um)
 
 # So breit sind die Spalten in der Übersicht
@@ -85,11 +84,9 @@ def baue_uebersicht_zeilen(ergebnis, einstellungen):
 
 def zeige_uebersicht(eintraege, einstellungen):
     """US-11: Fragt den Monat und zeigt Stunden und Lohn."""
-    monat = frage_monat()
-    monats_eintraege = filtere_eintraege_nach_monat(eintraege, monat)
+    monat, monats_eintraege = frage_monats_eintraege(eintraege)
     # Ohne Einträge gibt es nichts zu rechnen
     if len(monats_eintraege) == 0:
-        print(f"Keine Einträge für {monat}.")
         return
     ergebnis = berechne_monat(monats_eintraege, einstellungen)
     for zeile in baue_uebersicht_zeilen(ergebnis, einstellungen):

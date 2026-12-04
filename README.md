@@ -5,6 +5,13 @@ Gruppenprojekt im Modul **Grundlagen Programmieren**, FHNW, Herbstsemester 2026.
 Mit unserer App können Temporärmitarbeitende ihre Arbeitsstunden erfassen, ihren Lohn ausrechnen lassen und am Ende einen Rapport als Textdatei erstellen. Alles läuft in der Konsole, ohne Website und ohne Zusatzprogramme.
 
 ---
+## Motivation
+
+Wer temporär arbeitet, hat oft wechselnde Arbeitszeiten und muss seine Stunden selbst festhalten und abgeben. Von Hand ist das mühsam: Pausen abziehen, Überstunden zählen, Abzüge rechnen und den Abgabetermin nicht vergessen. Ein Fehler kostet direkt Lohn.
+
+Wir haben dieses Projekt gewählt, weil das Problem aus dem Alltag kommt, für alle verständlich ist und gut zu den Kursinhalten passt: Eingaben prüfen, rechnen und Dateien lesen und schreiben. Ausserdem lässt es sich klar auf vier Personen mit je drei User Stories aufteilen.
+
+---
 ## Analyse
 
 ### Problem
@@ -34,7 +41,7 @@ Die Konsole bedient immer der Temporäre. Die Lohnbuchhaltung hat Anforderungen 
 6. **Abgabetermin:** Der Rapport eines Monats muss bis zum letzten Tag dieses Monats abgegeben werden (z.B. Rapport Oktober 2026 bis 31.10.2026, Rapport Februar 2026 bis 28.02.2026).
 7. **Dateien:** Alle Dateien der App liegen im Ordner `daten/`, den die App beim Start selbst anlegt.
    * `stunden.txt`: eine Zeile pro Eintrag, `05.10.2026;07:30;17:00;45` (Datum, Start, Ende, Pause in Minuten).
-   * `einstellungen.txt`: eine Zeile pro Wert als `schluessel=wert`: `stundenlohn`, `soll_min` (tägliche Sollzeit in Minuten), `zuschlag`, `ahv`, `alv`, `nbu`. Gibt es die Datei nicht, wird sie beim Start mit Standardwerten angelegt (Stundenlohn 30.00, Sollzeit 8 Std 00 Min, Zuschlag 25, AHV 5.3, ALV 1.1, NBU 3.74).
+   * `einstellungen.txt`: eine Zeile pro Wert als `schluessel=wert`: `stundenlohn`, `soll_min` (tägliche Sollzeit in Minuten), `zuschlag`, `ahv`, `alv`, `nbu`. Gibt es die Datei nicht (erster Start), fragt die App zuerst nach Stundenlohn und Sollzeit und legt die Datei an. Zuschlag und Abzüge starten mit Standardwerten (Zuschlag 25, AHV 5.3, ALV 1.1, NBU 3.74).
 8. **Hauptmenü:** Nach dem Start zeigt die App dieses Menü:
 
    ```
@@ -44,15 +51,16 @@ Die Konsole bedient immer der Temporäre. Die Lohnbuchhaltung hat Anforderungen 
    3. Eintrag ändern oder löschen
    4. Übersicht anzeigen
    5. Rapport speichern
-   6. Stundenlohn ändern
-   7. Sollzeit ändern
-   8. Zuschlag und Abzüge ändern
-   9. Beenden
+   6. Einstellungen ändern
+   7. Beenden
    ```
 
    * Nach jeder Funktion wird das Hauptmenü wieder angezeigt.
-   * Gegeben eine Eingabe ausser `1` bis `9` (z.B. `0`, `10`, `abc` oder leer), dann erscheint `Ungültige Wahl.` und das Hauptmenü wird erneut angezeigt.
-   * Gegeben die Eingabe `9`, dann erscheint `Auf Wiedersehen!` und das Programm endet. Alle Einträge und Einstellungen bleiben gespeichert.
+   * Die Reihenfolge folgt der Benutzung: zuerst der Arbeitsalltag (1 bis 3), dann der Monatsabschluss (4 und 5), dann die Einstellungen (6) und zuletzt Beenden (7).
+   * Wo es mehrere Möglichkeiten gibt (Einstellungen, Ändern oder Löschen, welcher Wert geändert wird), zeigt die App wieder ein Menü, statt alles abzufragen.
+   * **`z` gilt überall:** Bei jeder Frage ausser im Hauptmenü steht `[z = zurück]`, z.B. `Tag (1-31) [z = zurück]: `. Gegeben `z` oder `Z` (auch mit Leerzeichen) wird eingegeben, dann erscheint `Zurück zum Hauptmenü.`, die laufende Eingabe wird verworfen, nichts wird geändert oder gespeichert und das Hauptmenü wird angezeigt. Es ist ein Buchstabe und keine Zahl, weil `0` zu einer gültigen Eingabe gehören kann (z.B. `06`).
+   * Gegeben eine Eingabe ausser `1` bis `7` (z.B. `0`, `8`, `abc`, `z` oder leer), dann erscheint `Ungültige Wahl.` und die App fragt erneut nach der Nummer.
+   * Gegeben die Eingabe `7`, dann erscheint `Auf Wiedersehen!` und das Programm endet. Alle Einträge und Einstellungen bleiben gespeichert.
    * In keinem Fall bricht das Programm mit einer Python-Fehlermeldung (Traceback) ab.
 
 ---
@@ -70,6 +78,7 @@ Als **Temporärer** möchte ich meinen Stundenlohn eingeben und ändern können,
 
 **Akzeptanzkriterien**
 * Der Stundenlohn wird in `einstellungen.txt` gespeichert und beim Start der App geladen.
+* Beim ersten Start (es gibt noch keine `einstellungen.txt`) fragt die App noch vor dem Hauptmenü zuerst nach Stundenlohn und Sollzeit. Gegeben `z` wird eingegeben, dann erscheint `Die Standardwerte bleiben.` (Stundenlohn 30.00, Sollzeit 8 Std 00 Min) und das Hauptmenü folgt. Später ändert man ihn im Hauptmenü unter `Einstellungen ändern` (Punkt 6, dann `Stundenlohn`).
 * Gegeben der Temporäre gibt `32.50` ein, wenn er bestätigt, dann erscheint `Stundenlohn gespeichert: CHF 32.50` und `einstellungen.txt` enthält `stundenlohn=32.50`.
 * Gegeben `einstellungen.txt` enthält `stundenlohn=32.50`, wenn die App neu gestartet wird, dann wird CHF 32.50 verwendet.
 * Gegeben die Eingabe `abc`, `32,50`, eine leere Eingabe, `0` oder `-5`, wenn er bestätigt, dann erscheint `Ungültiger Stundenlohn.`, nichts wird gespeichert und die App fragt erneut.
@@ -80,6 +89,7 @@ Als **Temporärer** möchte ich meine tägliche Sollzeit laut Vertrag eingeben, 
 **Akzeptanzkriterien**
 * Stunden und Minuten werden einzeln abgefragt. Stunden sind eine ganze Zahl von 1 bis 24, Minuten eine ganze Zahl von 0 bis 59. Die Sollzeit darf höchstens 24 Std 00 Min sein.
 * Die Sollzeit wird in Minuten in `einstellungen.txt` gespeichert (`soll_min`).
+* Beim ersten Start wird sie zusammen mit dem Stundenlohn abgefragt (siehe US-01), später über `Einstellungen ändern` (Punkt 6, dann `Sollzeit pro Tag`).
 * Gegeben `8` Std und `0` Min, wenn er bestätigt, dann erscheint `Sollzeit gespeichert: 8 Std 00 Min pro Tag` und `einstellungen.txt` enthält `soll_min=480`.
 * Gegeben Minuten `60`, Stunden `0`, Stunden `abc`, eine leere Eingabe oder `24` Std und `30` Min, dann erscheint `Ungültige Eingabe.` und die App fragt erneut.
 
@@ -89,20 +99,22 @@ Als **Temporärer** möchte ich den Überstunden-Zuschlag und die Abzüge (AHV, 
 **Mock-up (Konsolen-Dialog)**
 
 ```
-[EINSTELLUNGEN - ZUSCHLAG UND ABZÜGE]
-
-Überstunden-Zuschlag in %: 25
-AHV-Abzug in %: 5.3
-ALV-Abzug in %: 1.1
-NBU-Abzug in %: 3.74
-Sätze gespeichert
+[EINSTELLUNGEN]
+1. Stundenlohn (CHF 32.50)
+2. Sollzeit pro Tag (8 Std 00 Min)
+3. Überstunden-Zuschlag (25.00 %)
+4. AHV-Abzug (5.30 %)
+5. ALV-Abzug (1.10 %)
+6. NBU-Abzug (3.74 %)
+Deine Wahl [z = zurück]: 4
+AHV-Abzug in % [z = zurück]: 5.3
+AHV-Abzug gespeichert: 5.3 %
 ```
 
 **Akzeptanzkriterien**
-* Zuschlag, AHV, ALV und NBU werden einzeln als Prozentwert abgefragt und in `einstellungen.txt` gespeichert.
-* Jeder Wert ist eine Zahl von 0 bis 100 und darf Nachkommastellen haben.
-* Alle Werte können später über das Hauptmenü (Punkt 8) geändert werden.
-* Gegeben Zuschlag `25`, AHV `5.3`, ALV `1.1` und NBU `3.74`, wenn alle bestätigt werden, dann erscheint `Sätze gespeichert` und `einstellungen.txt` enthält `zuschlag=25`, `ahv=5.3`, `alv=1.1` und `nbu=3.74`.
+* Das Menü `Einstellungen ändern` (Hauptmenü, Punkt 6) zeigt alle Einstellungen mit ihrem aktuellen Wert. Die Person wählt den Wert, den sie ändern will, und gibt nur diesen einen Wert ein. Danach erscheint das Menü wieder, bis sie `z` eingibt.
+* Zuschlag, AHV, ALV und NBU sind je ein Prozentwert von 0 bis 100 (mit Nachkommastellen erlaubt) und werden in `einstellungen.txt` gespeichert.
+* Gegeben Punkt `4` und der Wert `5.3`, wenn er bestätigt wird, dann erscheint `AHV-Abzug gespeichert: 5.3 %`, `einstellungen.txt` enthält `ahv=5.3` und alle anderen Werte bleiben unverändert. Für Zuschlag, ALV und NBU gilt dasselbe (`zuschlag=25`, `alv=1.1`, `nbu=3.74`).
 * Gegeben der Wert `0`, dann wird er akzeptiert.
 * Gegeben der Wert `101`, `-1`, `abc`, `5,3` oder eine leere Eingabe, dann erscheint `Ungültiger Prozentwert (0 bis 100).` und derselbe Wert wird erneut abgefragt.
 
@@ -112,12 +124,13 @@ Sätze gespeichert
 Als **Temporärer** möchte ich einen Arbeitstag mit Datum, Startzeit und Endzeit eintragen, damit meine Stunden festgehalten sind.
 
 **Akzeptanzkriterien**
-* Datum im Format `TT.MM.JJJJ` (z.B. `05.10.2026`), Zeiten im Format `HH:MM` von `00:00` bis `23:59` (z.B. `07:30`).
-* Gegeben Datum `05.10.2026`, Start `07:30` und Ende `17:00`, wenn er bestätigt, dann werden die Werte akzeptiert und die App fragt nach der Pause (US-05).
-* Gegeben das Datum `31.02.2026`, `5.10.26` oder `abc`, dann erscheint `Ungültiges Datum (TT.MM.JJJJ).` und das Datum wird erneut abgefragt.
+* Das Datum wird in drei Schritten abgefragt: Tag (1 bis 31), Monat (1 bis 12) und Jahr (2000 bis 2100). `5` und `05` gelten beide. Die App setzt daraus `05.10.2026` zusammen. Zeiten haben das Format `HH:MM` von `00:00` bis `23:59` (z.B. `07:30`).
+* Gegeben Tag `5`, Monat `10`, Jahr `2026`, Start `07:30` und Ende `17:00`, wenn er bestätigt, dann werden die Werte akzeptiert und die App fragt nach der Pause (US-05).
+* Gegeben Tag `0`, `32` oder `abc` (Monat `0`, `13` oder `abc`, Jahr `1999`, `2101` oder `abc`), dann erscheint `Bitte eine ganze Zahl von 1 bis 31 eingeben.` (bzw. `1 bis 12`, `2000 bis 2100`) und nur diese Angabe wird erneut abgefragt.
+* Gegeben Tag `31`, Monat `2`, Jahr `2026`, dann erscheint `Dieses Datum gibt es nicht.` und Tag, Monat und Jahr werden erneut abgefragt.
 * Gegeben die Zeit `7:30`, `24:00`, `25:00` oder `abc`, dann erscheint `Ungültige Uhrzeit (HH:MM).` und die Zeit wird erneut abgefragt.
 * Gegeben Start `17:00` und Ende `07:30` oder Start `17:00` und Ende `17:00`, dann erscheint `Das Ende muss nach dem Start liegen.` und das Ende wird erneut abgefragt.
-* Gegeben es gibt schon einen Eintrag am `05.10.2026`, wenn das Datum `05.10.2026` eingegeben wird, dann erscheint `Für dieses Datum gibt es schon einen Eintrag.` und das Datum wird erneut abgefragt.
+* Gegeben es gibt schon einen Eintrag am `05.10.2026`, wenn Tag `5`, Monat `10` und Jahr `2026` eingegeben werden, dann erscheint `Für dieses Datum gibt es schon einen Eintrag.` und das Datum wird erneut abgefragt.
 
 #### US-05: Pause eingeben
 Als **Temporärer** möchte ich meine Pause in Minuten eingeben, damit nur meine echte Arbeitszeit zählt.
@@ -147,28 +160,29 @@ Als **Temporärer** möchte ich, dass meine Einträge automatisch gespeichert un
 Als **Temporärer** möchte ich alle Einträge eines Monats sehen, damit ich weiss, was ich gearbeitet habe.
 
 **Akzeptanzkriterien**
-* Der Monat wird als `MM.JJJJ` eingegeben (z.B. `10.2026`).
+* Der Monat wird in zwei Schritten abgefragt: Monat (1 bis 12) und Jahr (2000 bis 2100), z.B. `10` und `2026`. Die App setzt daraus `10.2026` zusammen.
 * Die Einträge dieses Monats werden nach Datum sortiert und ab 1 nummeriert angezeigt, z.B. `1. 05.10.2026  07:30-17:00  Pause 45 Min  8 Std 45 Min`.
 * Unter der Liste steht das Total der Arbeitszeit des Monats.
 * Gegeben Einträge am 05.10.2026 (8 Std 45 Min), 06.10.2026 (7 Std 30 Min) und 12.11.2026, wenn `10.2026` gewählt wird, dann werden 2 Einträge als 1 und 2 angezeigt und das Total ist `16 Std 15 Min`.
 * Gegeben es gibt keine Einträge in diesem Monat, dann erscheint `Keine Einträge für 10.2026.`
-* Gegeben die Eingabe `13.2026`, `00.2026`, `2026` oder `abc`, dann erscheint `Ungültiger Monat (MM.JJJJ).` und der Monat wird erneut abgefragt.
+* Gegeben Monat `0`, `13` oder `abc` (Jahr `1999`, `2101` oder `abc`), dann erscheint `Bitte eine ganze Zahl von 1 bis 12 eingeben.` (bzw. `2000 bis 2100`) und diese Angabe wird erneut abgefragt.
 
 #### US-08: Eintrag ändern oder löschen
 Als **Temporärer** möchte ich einen falschen Eintrag ändern oder löschen können, damit meine Stunden stimmen.
 
 **Akzeptanzkriterien**
-* Die App zeigt die Liste des gewählten Monats (wie in US-07). Der Eintrag wird über seine Nummer gewählt. Danach fragt die App `1 = ändern, 2 = löschen:`.
-* Beim Ändern werden Datum, Start, Ende und Pause neu abgefragt und gleich geprüft wie in US-04 und US-05.
+* Die App zeigt die Liste des gewählten Monats (wie in US-07). Der Eintrag wird über seine Nummer gewählt. Danach zeigt die App ein Menü mit `Ändern` und `Löschen`. Mit `z` kommt man bei jeder dieser Fragen zurück ins Hauptmenü.
+* Beim Ändern fragt die App zuerst, welcher Wert geändert wird (`Datum`, `Start`, `Ende` oder `Pause`), und fragt nur diesen neu ab. Die Prüfungen sind dieselben wie in US-04 und US-05. Es lassen sich nacheinander mehrere Werte ändern, mit `z` beendet man das Ändern.
+* Gegeben Start, Ende und Pause passen nach der Änderung nicht zusammen (Ende nicht nach dem Start oder Pause zu lang), dann erscheint `Start, Ende und Pause passen nicht zusammen.` und der Eintrag bleibt unverändert.
 * Nach jeder Änderung und jedem Löschen wird `stunden.txt` neu geschrieben.
-* Gegeben eine Liste mit 3 Einträgen, wenn Nummer `2`, dann `1` (ändern) gewählt und das Ende auf `16:30` geändert wird, dann zeigt die Liste das neue Ende und `stunden.txt` enthält die Änderung.
+* Gegeben eine Liste mit 3 Einträgen, wenn Nummer `2`, dann `1` (Ändern), dann `3` (Ende) gewählt und `16:30` eingegeben wird, dann zeigt die Liste das neue Ende und `stunden.txt` enthält die Änderung.
 * Gegeben das Datum wird beim Ändern auf einen anderen Monat geändert (z.B. `03.11.2026`), dann erscheint der Eintrag danach in der Liste dieses Monats (siehe Festlegung 1).
 * Gegeben beim Ändern wird ein Datum eingegeben, für das es schon einen anderen Eintrag gibt, dann erscheint `Für dieses Datum gibt es schon einen Eintrag.` und das Datum wird erneut abgefragt. Das bisherige Datum des gewählten Eintrags ist erlaubt.
 * Gegeben Nummer `2` und danach `2` (löschen), wenn die App `Wirklich löschen? (j/n)` fragt und `j` eingegeben wird, dann ist der Eintrag weg und `stunden.txt` hat eine Zeile weniger.
 * Gegeben die Rückfrage wird mit `n` beantwortet, dann bleibt der Eintrag unverändert.
 * Gültig ist eine ganze Zahl von 1 bis zur Anzahl Einträge des Monats.
-* Gegeben eine Liste mit 3 Einträgen, wenn `0`, `4` oder `abc` eingegeben wird, dann erscheint `Ungültige Nummer.` und die Nummer wird erneut abgefragt.
-* Gegeben bei `1 = ändern, 2 = löschen:` wird `3`, `abc` oder nichts eingegeben, dann erscheint `Ungültige Wahl.` und die App fragt erneut.
+* Gegeben eine Liste mit 3 Einträgen, wenn `4` oder `abc` eingegeben wird, dann erscheint `Ungültige Nummer.` und die Nummer wird erneut abgefragt.
+* Gegeben im Menü `Ändern`, `Löschen` wird `3`, `abc` oder nichts eingegeben, dann erscheint `Ungültige Wahl.` und die App fragt erneut.
 * Gegeben der gewählte Monat hat keine Einträge, dann erscheint `Keine Einträge für 10.2026.` und die App kehrt ins Hauptmenü zurück.
 
 #### US-09: Erinnerung an den Abgabetermin
@@ -246,7 +260,7 @@ Netto:             CHF 480.05
 
 * Gegeben der Monat `10.2026` mit Einträgen, wenn der Rapport gespeichert wird, dann erscheint `Rapport gespeichert als rapport_10_2026.txt` und die Datei existiert.
 * Gegeben `rapport_10_2026.txt` existiert schon, dann fragt die App `Datei existiert bereits. Überschreiben? (j/n)`. Bei `j` wird sie überschrieben. Bei `n` bleibt sie unverändert und es erscheint `Rapport nicht gespeichert.`
-* Gegeben der Monat hat keine Einträge, dann erscheint `Keine Einträge - Rapport nicht erstellt.` und es wird keine Datei angelegt.
+* Gegeben der Monat hat keine Einträge, dann erscheint `Keine Einträge für 10.2026.` und es wird keine Datei angelegt.
 
 ---
 
@@ -262,16 +276,18 @@ Jede App muss drei Kriterien erfüllen, damit sie akzeptiert wird (Projektrichtl
 
 ### 1. Interaktive App (Konsole)
 
-Die App läuft in einer Schleife. Sie zeigt das Hauptmenü, fragt die Nummer eines Menüpunkts ab, führt ihn aus und zeigt das Menü wieder (`starte_app` in `main.py`). Alle Eingaben laufen über `lies_eingabe`, die Leerzeichen am Rand entfernt. Mit `9` beendet man die App. Strg+C und Strg+Z (Eingabe-Ende) beenden sie ebenfalls ohne Fehlermeldung.
+Die App läuft in einer Schleife. Sie zeigt das Hauptmenü, fragt die Nummer eines Menüpunkts ab, führt ihn aus und zeigt das Menü wieder (`starte_app` in `main.py`). Alle Eingaben laufen über `lies_eingabe`, die Leerzeichen am Rand entfernt. Mit `7` (Beenden) beendet man die App. Wo es mehrere Möglichkeiten gibt (Einstellungen, Ändern oder Löschen), zeigt die App ein Untermenü (`frage_menue` in `src/hilfen.py`). Bei jeder Frage steht `[z = zurück]`: Mit `z` kommt man jederzeit zurück ins Hauptmenü, ohne etwas zu ändern. Strg+C und Strg+Z (Eingabe-Ende) beenden sie ebenfalls ohne Fehlermeldung.
 
 Ein Arbeitstag wird so eingetragen:
 
 ```
 Deine Wahl: 1
-Datum (TT.MM.JJJJ): 05.10.2026
-Start (HH:MM): 07:30
-Ende (HH:MM): 17:00
-Pause in Minuten: 45
+Tag (1-31) [z = zurück]: 5
+Monat (1-12) [z = zurück]: 10
+Jahr (z.B. 2026) [z = zurück]: 2026
+Start (HH:MM) [z = zurück]: 07:30
+Ende (HH:MM) [z = zurück]: 17:00
+Pause in Minuten [z = zurück]: 45
 Arbeitszeit: 8 Std 45 Min
 Eintrag gespeichert
 ```
@@ -284,17 +300,18 @@ Jede Eingabe wird geprüft, bevor sie verwendet wird. Bei einem Fehler zeigt die
 
 | Eingabe | Prüfung | Funktion | Meldung |
 |---|---|---|---|
-| Menüwahl | nur `1` bis `9` | `fuehre_menuepunkt_aus` | `Ungültige Wahl.` |
-| Datum | Format `TT.MM.JJJJ`, das Datum existiert (`31.02.` ist ungültig), noch kein Eintrag | `ist_gueltiges_datum`, `hat_eintrag_fuer_datum` in `frage_datum` | `Ungültiges Datum (TT.MM.JJJJ).` |
+| Menüwahl | nur Nummern, die im Menü stehen (Hauptmenü `1` bis `7`) | `frage_menue` | `Ungültige Wahl.` |
+| Abbruch | `z` oder `Z` bei jeder Frage ausser im Hauptmenü | `lies_eingabe` (`raise ValueError`), aufgefangen in `starte_app` | `Zurück zum Hauptmenü.` |
+| Datum | Tag `1` bis `31`, Monat `1` bis `12`, Jahr `2000` bis `2100`, einzeln abgefragt. Danach: das Datum existiert (`31.02.` ist ungültig), noch kein Eintrag | `frage_zahl`, `ist_gueltiges_datum`, `hat_eintrag_fuer_datum` in `frage_datum` | `Bitte eine ganze Zahl von 1 bis 31 eingeben.` und `Dieses Datum gibt es nicht.` |
 | Uhrzeit | Format `HH:MM`, `00:00` bis `23:59` | `ist_gueltige_uhrzeit` in `frage_uhrzeit` | `Ungültige Uhrzeit (HH:MM).` |
 | Ende | muss nach dem Start liegen | `frage_eintrag` | `Das Ende muss nach dem Start liegen.` |
+| Start, Ende und Pause beim Ändern | die Arbeitszeit bleibt grösser als 0 | `ist_arbeitszeit_gueltig` in `aendere_eintrag` | `Start, Ende und Pause passen nicht zusammen.` |
 | Pause | ganze Zahl, kürzer als die Arbeitszeit | `ist_nur_ziffern` in `frage_pause` | `Ungültige Pause.` |
-| Monat | Format `MM.JJJJ`, Monat `01` bis `12` | `ist_gueltiger_monat` in `frage_monat` | `Ungültiger Monat (MM.JJJJ).` |
-| Stundenlohn | Zahl grösser 0, nur Punkt als Dezimaltrennzeichen | `ist_dezimalzahl` in `aendere_stundenlohn` | `Ungültiger Stundenlohn.` |
+| Monat | Monat `1` bis `12`, Jahr `2000` bis `2100`, einzeln abgefragt | `frage_zahl` in `frage_monat` | `Bitte eine ganze Zahl von 1 bis 12 eingeben.` |
+| Stundenlohn | Zahl grösser 0, nur Punkt als Dezimaltrennzeichen | `ist_dezimalzahl` in `frage_stundenlohn` | `Ungültiger Stundenlohn.` |
 | Sollzeit | Stunden `1` bis `24`, Minuten `0` bis `59` | `frage_sollzeit_stunden`, `frage_sollzeit_minuten` | `Ungültige Eingabe.` |
 | Zuschlag und Abzüge | Zahl von `0` bis `100` | `frage_prozent` | `Ungültiger Prozentwert (0 bis 100).` |
 | Nummer eines Eintrags | kommt in der Liste vor | `waehle_eintrag` | `Ungültige Nummer.` |
-| Ändern oder löschen | `1` oder `2` | `frage_aendern_oder_loeschen` | `Ungültige Wahl.` |
 | Ja oder Nein | `j` oder `n` (auch `J` und `N`) | `frage_ja_nein` | `Bitte j oder n eingeben.` |
 | Zeilen in `stunden.txt` | 4 Felder, gleiche Prüfungen wie beim Eintragen, Datum nicht doppelt | `ist_gueltige_zeile` | `Zeile 2 übersprungen: ...` |
 
@@ -303,7 +320,7 @@ So sieht die Prüfung der Pause aus (`src/erfassung.py`):
 ```python
 def frage_pause(dauer_min):
     while True:
-        eingabe = lies_eingabe("Pause in Minuten: ")
+        eingabe = lies_eingabe("Pause in Minuten")
         if not ist_nur_ziffern(eingabe):
             print("Ungültige Pause.")
         elif int(eingabe) >= dauer_min:
@@ -361,7 +378,7 @@ except PermissionError:
 | Was schiefgeht | Was die App macht |
 |---|---|
 | `stunden.txt` fehlt oder wurde gelöscht | startet mit einer leeren Liste, die Datei wird beim nächsten Speichern neu angelegt |
-| `einstellungen.txt` fehlt | die Standardwerte gelten und die Datei wird neu angelegt |
+| `einstellungen.txt` fehlt (erster Start) | die App fragt Stundenlohn und Sollzeit, für Zuschlag und Abzüge gelten die Standardwerte und die Datei wird neu angelegt |
 | Der Ordner `daten/` fehlt | er wird beim Start und beim Speichern neu angelegt |
 | Die Datei ist schreibgeschützt | die App zeigt `Speichern nicht möglich: ...` und läuft weiter |
 | Eine Zeile ist kaputt oder das Datum doppelt | die Zeile wird mit `Zeile 2 übersprungen: ...` gemeldet, die anderen werden geladen |
@@ -383,6 +400,25 @@ except PermissionError:
 * B prüft Eingaben (Datum, Uhrzeit, Pause) und baut das Hauptmenü.
 * C arbeitet mit Listen und Dictionaries: Dateien lesen und schreiben, sortieren, nummerieren, ändern, löschen.
 * D rechnet: Überstunden pro Tag, Lohn, Abzüge, Rundung, und schreibt die Rapport-Datei.
+
+---
+
+## Projektmanagement
+
+**So haben wir gearbeitet**
+* Zuerst haben wir die User Stories mit Akzeptanzkriterien geschrieben, dann jeder Person drei Stories und eigene Dateien zugeteilt.
+* Jede Person arbeitet in ihren eigenen Dateien, damit parallel gearbeitet werden kann. Gemeinsame Funktionen liegen in `src/hilfen.py`.
+* Den Code teilen wir über ein öffentliches GitHub-Repository. Der interne Plan steht in `docs/teamplan.md`.
+
+**Herausforderungen und Lösungen**
+
+| Herausforderung | Lösung |
+|---|---|
+| Wir sind Programmier-Anfänger, der erste Umfang war zu gross und zu kompliziert | Umfang reduziert (keine Datenbank, nur Textdateien) und den Code auf Kursniveau vereinfacht |
+| Merge-Konflikte, wenn zwei Personen dieselbe Datei ändern | Eigene Dateien pro Person, vor dem Arbeiten `git pull` |
+| Nicht alle waren gleich schnell, spätere Stories brauchen frühere | Aufbau der Daten und Funktionsnamen vorher im Teamplan festgelegt |
+| Uneinheitliche und unklare Namen | Regel: jede Funktion beginnt mit einem Verb, danach ein gemeinsames Aufräumen |
+| Rückmeldung: Menüführung umständlich und Code doppelt | Untermenüs, `z` zum Zurückgehen, Datum in drei Schritten, doppelte Teile in gemeinsame Funktionen |
 
 ---
 
@@ -408,7 +444,7 @@ SmartRapport/
 │   ├── rapport.py          # Rapport als Textdatei (US-12)
 │   ├── speicher.py         # Einträge speichern und laden (US-06)
 │   └── verwaltung.py       # Einträge anzeigen, ändern, löschen (US-07, US-08)
-├── tests/                  # automatische Tests und Beispieldateien
+├── beispieldaten/          # Demodaten für die Vorführung (stunden.txt, einstellungen.txt)
 ├── daten/                  # wird von der App angelegt: stunden.txt, einstellungen.txt, Rapporte
 └── docs/teamplan.md        # interner Teamplan
 ```
@@ -419,16 +455,15 @@ So läuft die App ab, von oben nach unten:
 
 ```
 Start
-  → lade_startdaten()                 Ordner daten/, Einstellungen, Einträge laden, Erinnerung
+  → lade_startdaten()                 Ordner daten/, Einstellungen (erster Start: fragen), Einträge laden, Erinnerung
   → Menü-Schleife:
-        zeige_hauptmenue()            Output
-        lies_eingabe()                Input
-        fuehre_menuepunkt_aus()       1 bis 8: Menüpunkt ausführen, danach wieder das Menü
-                                      9: "Auf Wiedersehen!" → Schleife endet
+        frage_hauptmenue()            Menü zeigen und Nummer fragen
+        fuehre_menuepunkt_aus()       1 bis 6: Menüpunkt ausführen, danach wieder das Menü
+                                      7: "Auf Wiedersehen!" → Schleife endet
   → Ende
 ```
 
-Strg+C oder Strg+Z beenden die Schleife ebenfalls (`try`/`except` in `starte_app`). Gespeichert wird schon bei jeder Änderung, es geht nichts verloren.
+Strg+C oder Strg+Z beenden die Schleife ebenfalls (`try`/`except` in `starte_app`). Gespeichert wird schon bei jeder Änderung, es geht nichts verloren. Gibt jemand bei einer Frage `z` ein, löst `lies_eingabe` mit `raise` einen `ValueError` aus. Er bricht die laufende Funktion ab, `starte_app` fängt ihn auf, zeigt `Zurück zum Hauptmenü.` und danach wieder das Menü.
 
 ### Funktionsbaum
 
@@ -441,46 +476,55 @@ starte_app()                                                   main.py
 │   ├── lade_einstellungen()                                   einstellungen.py
 │   │   ├── lese_zeilen_aus_datei()                            hilfen.py
 │   │   └── uebernimm_einstellung_aus_zeile()
+│   ├── frage_erste_einstellungen()                            einstellungen.py
+│   │   └── aendere_stundenlohn(), aendere_sollzeit()          (nur beim ersten Start)
 │   ├── lade_eintraege()                                       speicher.py
 │   │   ├── lese_zeilen_aus_datei()
 │   │   └── wandle_zeile_in_eintrag_um() → ist_gueltige_zeile()
 │   └── zeige_erinnerung()                                     erinnerung.py
 │       └── baue_erinnerung_text() → berechne_abgabetermin(), baue_rapport_pfad()
-└── Menü-Schleife → fuehre_menuepunkt_aus()
-    ├── 1  trage_arbeitstag_ein()                              erfassung.py
-    │      ├── frage_eintrag() → frage_datum(), frage_uhrzeit(), frage_pause()
-    │      ├── berechne_arbeitszeit_min()                      hilfen.py
-    │      └── speichere_eintraege()                           speicher.py
-    │          └── schreibe_zeilen_in_datei()                  hilfen.py
-    ├── 2  zeige_eintraege()                                   verwaltung.py
-    │      ├── frage_monat(), filtere_eintraege_nach_monat()   hilfen.py
-    │      └── zeige_liste() → baue_eintragszeilen()
-    ├── 3  aendere_oder_loesche_eintrag()                      verwaltung.py
-    │      ├── waehle_eintrag(), frage_aendern_oder_loeschen()
-    │      ├── aendere_eintrag() → frage_eintrag(), speichere_eintraege()
-    │      └── loesche_eintrag() → frage_ja_nein(), speichere_eintraege()
-    ├── 4  zeige_uebersicht()                                  berechnung.py
-    │      ├── berechne_monat() → berechne_ueberstunden()
-    │      └── baue_uebersicht_zeilen()
-    ├── 5  speichere_rapport()                                 rapport.py
-    │      ├── baue_rapport() → berechne_monat(), baue_eintragszeilen(),
-    │      │                    baue_uebersicht_zeilen()
-    │      └── schreibe_zeilen_in_datei()                      hilfen.py
-    ├── 6  aendere_stundenlohn()                               einstellungen.py
-    ├── 7  aendere_sollzeit()
-    ├── 8  aendere_zuschlag_und_abzuege()
-    └── 9  Beenden
+└── Menü-Schleife
+    ├── frage_hauptmenue() → frage_menue()                     hilfen.py
+    └── fuehre_menuepunkt_aus()
+        ├── 1  trage_arbeitstag_ein()                          erfassung.py
+        │      ├── frage_eintrag() → frage_datum(), frage_uhrzeit(), frage_pause()
+        │      ├── berechne_arbeitszeit_min()                  hilfen.py
+        │      └── speichere_eintraege()                       speicher.py
+        │          └── schreibe_zeilen_in_datei()              hilfen.py
+        ├── 2  zeige_eintraege()                               verwaltung.py
+        │      ├── frage_monats_eintraege()                    hilfen.py
+        │      └── zeige_liste() → baue_eintragszeilen()
+        ├── 3  aendere_oder_loesche_eintrag()                  verwaltung.py
+        │      ├── frage_monats_eintraege(), waehle_eintrag(), frage_menue()
+        │      ├── aendere_eintrag() → frage_menue(), frage_neuen_eintrag(),
+        │      │                       ist_arbeitszeit_gueltig(), speichere_eintraege()
+        │      └── loesche_eintrag() → frage_ja_nein(), speichere_eintraege()
+        ├── 4  zeige_uebersicht()                              berechnung.py
+        │      ├── frage_monats_eintraege()                    hilfen.py
+        │      ├── berechne_monat() → berechne_ueberstunden()
+        │      └── baue_uebersicht_zeilen()
+        ├── 5  speichere_rapport()                             rapport.py
+        │      ├── frage_monats_eintraege()                    hilfen.py
+        │      ├── baue_rapport() → berechne_monat(), baue_eintragszeilen(),
+        │      │                    baue_uebersicht_zeilen()
+        │      └── schreibe_zeilen_in_datei()                  hilfen.py
+        ├── 6  aendere_einstellungen()                         einstellungen.py
+        │      ├── baue_einstellungs_menue(), frage_menue()
+        │      ├── aendere_stundenlohn() → frage_stundenlohn()
+        │      ├── aendere_sollzeit() → frage_sollzeit_stunden(), frage_sollzeit_minuten()
+        │      └── aendere_prozentsatz() → frage_prozent()
+        └── 7  Beenden
 ```
 
 ### Input, Processing, Output
 
-Jede Funktion gehört zu einer der drei Gruppen (Empfehlung für das Programmdesign). Die Funktionen für die Verarbeitung (Processing) geben nur ein Ergebnis zurück. Sie lesen nichts ein, zeigen nichts an und schreiben keine Dateien, deshalb lassen sie sich einfach testen (siehe `tests/`).
+Jede Funktion gehört zu einer der drei Gruppen (Empfehlung für das Programmdesign). Die Funktionen für die Verarbeitung (Processing) geben nur ein Ergebnis zurück. Sie lesen nichts ein, zeigen nichts an und schreiben keine Dateien.
 
 | Gruppe | Aufgabe | Funktionen (Beispiele) |
 |---|---|---|
-| **Input** | Eingaben und Dateien lesen | `lies_eingabe`, `frage_datum`, `frage_uhrzeit`, `frage_pause`, `frage_monat`, `frage_ja_nein`, `frage_prozent`, `waehle_eintrag`, `lese_zeilen_aus_datei`, `lade_einstellungen`, `lade_eintraege` |
+| **Input** | Eingaben und Dateien lesen | `lies_eingabe`, `frage_menue`, `frage_hauptmenue`, `frage_monats_eintraege`, `frage_datum`, `frage_zahl`, `frage_uhrzeit`, `frage_pause`, `frage_monat`, `frage_ja_nein`, `frage_prozent`, `waehle_eintrag`, `lese_zeilen_aus_datei`, `lade_einstellungen`, `lade_eintraege` |
 | **Processing** | prüfen, umwandeln, rechnen | `ist_gueltiges_datum`, `ist_gueltige_uhrzeit`, `ist_nur_ziffern`, `ist_dezimalzahl`, `wandle_zeit_in_minuten_um`, `wandle_minuten_in_text_um`, `berechne_arbeitszeit_min`, `berechne_ueberstunden`, `berechne_monat`, `berechne_abgabetermin`, `filtere_eintraege_nach_monat`, `baue_uebersicht_zeilen`, `baue_eintragszeilen`, `baue_rapport` |
-| **Output** | anzeigen und speichern | `zeige_hauptmenue`, `zeige_eintraege`, `zeige_liste`, `zeige_uebersicht`, `zeige_erinnerung`, `speichere_eintraege`, `speichere_einstellungen`, `speichere_rapport`, `schreibe_zeilen_in_datei` |
+| **Output** | anzeigen und speichern | `zeige_eintraege`, `zeige_liste`, `zeige_uebersicht`, `zeige_erinnerung`, `speichere_eintraege`, `speichere_einstellungen`, `speichere_rapport`, `schreibe_zeilen_in_datei` |
 | **Ablauf** | Input, Processing und Output verbinden | `starte_app`, `fuehre_menuepunkt_aus`, `trage_arbeitstag_ein`, `aendere_eintrag`, `loesche_eintrag`, `aendere_stundenlohn` |
 
 ### Starten
@@ -490,14 +534,28 @@ Immer im Hauptordner des Projekts starten, sonst findet die App den Ordner `date
 python main.py
 ```
 
-Beim ersten Start legt die App den Ordner `daten/` und die Datei `einstellungen.txt` mit Standardwerten an.
+Beim ersten Start legt die App den Ordner `daten/` an und fragt nach Stundenlohn und Sollzeit. Danach legt sie `einstellungen.txt` an (Zuschlag und Abzüge mit Standardwerten).
 
-### Tests
-Im Hauptordner:
+### Demo mit Beispieldaten
+Im Ordner `beispieldaten/` liegen fertige Daten für die Vorführung: 89 Arbeitstage von August bis November 2026 (kurze und lange Tage, Wochenenden, eine Ferienwoche) und die Einstellungen (Stundenlohn 32.50, Sollzeit 8 Std 00 Min). Damit sind Anzeigen, Übersicht und Rapport sofort sichtbar, ohne etwas einzugeben.
+
+Windows (PowerShell), im Hauptordner:
 
 ```
-python -m tests.alle_tests
+New-Item -ItemType Directory -Force daten
+Copy-Item beispieldaten\* daten
+python main.py
 ```
+
+Mac und Linux, im Hauptordner:
+
+```
+mkdir -p daten
+cp beispieldaten/* daten/
+python3 main.py
+```
+
+Zum Ausprobieren: Punkt `4` mit Monat `10` und Jahr `2026` zeigt die Stunden, Überstunden und den Lohn aus 25 Arbeitstagen. Punkt `5` speichert den Rapport. Den Ordner `daten/` kann man jederzeit löschen, die App legt ihn wieder an.
 
 ### Dateien und Bibliotheken
 * `daten/stunden.txt`: alle Einträge, eine Zeile pro Tag (`05.10.2026;07:30;17:00;45`).
