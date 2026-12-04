@@ -1,11 +1,12 @@
 # verwaltung.py - Person C - US-07 und US-08
 # Einträge anzeigen, ändern und löschen
 
-from src.erfassung import frage_eintrag
-from src.hilfen import (berechne_arbeitszeit_min,
-                        filtere_eintraege_nach_monat, frage_ja_nein,
-                        frage_monat, ist_nur_ziffern, lies_eingabe,
-                        wandle_minuten_in_text_um)
+from src.erfassung import frage_datum, frage_pause, frage_uhrzeit
+from src.hilfen import (berechne_arbeitszeit_min, frage_ja_nein,
+                        frage_menue, frage_monats_eintraege,
+                        ist_nur_ziffern, lies_eingabe,
+                        wandle_minuten_in_text_um,
+                        wandle_zeit_in_minuten_um)
 from src.speicher import speichere_eintraege
 
 
@@ -36,11 +37,8 @@ def zeige_liste(monats_eintraege):
 
 def zeige_eintraege(eintraege):
     """US-07: fragt den Monat und zeigt dessen Einträge."""
-    monat = frage_monat()
-    monats_eintraege = filtere_eintraege_nach_monat(eintraege, monat)
-    if len(monats_eintraege) == 0:
-        print(f"Keine Einträge für {monat}.")
-    else:
+    monat, monats_eintraege = frage_monats_eintraege(eintraege)
+    if len(monats_eintraege) > 0:
         zeige_liste(monats_eintraege)
 
 
@@ -48,33 +46,63 @@ def waehle_eintrag(monats_eintraege):
     """Fragt die Nummer eines Eintrags, bis sie gültig ist, und gibt
     den Eintrag zurück.
     """
-    anzahl = len(monats_eintraege)
-    eingabe = lies_eingabe("Nummer: ")
-    # Erst auf Ziffern prüfen, dann int(): "abc" stürzt so nicht ab
-    while (not ist_nur_ziffern(eingabe)
-           or int(eingabe) < 1 or int(eingabe) > anzahl):
+    while True:
+        eingabe = lies_eingabe("Nummer")
+        # Erst auf Ziffern prüfen, dann int(): "abc" stürzt so nicht ab
+        if (ist_nur_ziffern(eingabe)
+                and 1 <= int(eingabe) <= len(monats_eintraege)):
+            # Die Liste beginnt bei 0, die Anzeige bei 1
+            return monats_eintraege[int(eingabe) - 1]
         print("Ungültige Nummer.")
-        eingabe = lies_eingabe("Nummer: ")
-    # Die Liste beginnt bei 0, die Anzeige bei 1
-    return monats_eintraege[int(eingabe) - 1]
 
 
-def frage_aendern_oder_loeschen():
-    """Fragt "1" (ändern) oder "2" (löschen), bis die Wahl passt."""
-    wahl = lies_eingabe("1 = ändern, 2 = löschen: ")
-    while wahl != "1" and wahl != "2":
-        print("Ungültige Wahl.")
-        wahl = lies_eingabe("1 = ändern, 2 = löschen: ")
-    return wahl
+def ist_arbeitszeit_gueltig(eintrag):
+    """True, wenn das Ende nach dem Start liegt und die Pause kürzer
+    ist als die Zeit dazwischen (es bleibt mehr als 0 Minuten Arbeit).
+    """
+    return berechne_arbeitszeit_min(eintrag) > 0
+
+
+def frage_neuen_eintrag(eintraege, eintrag, wahl):
+    """Fragt den einen Wert, den die Person ändern will (1 Datum,
+    2 Start, 3 Ende, 4 Pause). Gibt eine Kopie des Eintrags mit dem
+    neuen Wert zurück.
+    """
+    neuer_eintrag = eintrag.copy()
+    if wahl == 1:
+        # Ohne den Eintrag selbst, damit sein altes Datum erlaubt ist
+        andere_eintraege = eintraege.copy()
+        andere_eintraege.remove(eintrag)
+        neuer_eintrag["datum"] = frage_datum(andere_eintraege)
+    elif wahl == 2:
+        neuer_eintrag["start"] = frage_uhrzeit("Start (HH:MM)")
+    elif wahl == 3:
+        neuer_eintrag["ende"] = frage_uhrzeit("Ende (HH:MM)")
+    else:
+        dauer_min = (wandle_zeit_in_minuten_um(eintrag["ende"])
+                     - wandle_zeit_in_minuten_um(eintrag["start"]))
+        neuer_eintrag["pause_min"] = frage_pause(dauer_min)
+    return neuer_eintrag
 
 
 def aendere_eintrag(eintraege, eintrag):
-    """US-08: ersetzt den Eintrag durch neue Werte."""
-    # Zuerst entfernen, damit sein Datum wieder frei ist
-    eintraege.remove(eintrag)
-    neuer_eintrag = frage_eintrag(eintraege)
-    eintraege.append(neuer_eintrag)
-    speichere_eintraege(eintraege)
+    """US-08: fragt, welcher Wert geändert wird, und speichert. Die
+    Person kann nacheinander mehrere Werte ändern und beendet mit z.
+    """
+    while True:
+        print(f"Eintrag: {eintrag['datum']}  {eintrag['start']}-"
+              f"{eintrag['ende']}  Pause {eintrag['pause_min']} Min")
+        print("Was möchtest du ändern?")
+        wahl = frage_menue(["Datum", "Start", "Ende", "Pause"])
+        neuer_eintrag = frage_neuen_eintrag(eintraege, eintrag, wahl)
+        if not ist_arbeitszeit_gueltig(neuer_eintrag):
+            print("Start, Ende und Pause passen nicht zusammen.")
+            continue
+        # Am gleichen Platz ersetzen und sofort speichern
+        eintraege[eintraege.index(eintrag)] = neuer_eintrag
+        eintrag = neuer_eintrag
+        if speichere_eintraege(eintraege):
+            print("Eintrag geändert")
 
 
 def loesche_eintrag(eintraege, eintrag):
@@ -86,15 +114,14 @@ def loesche_eintrag(eintraege, eintrag):
 
 def aendere_oder_loesche_eintrag(eintraege):
     """US-08: Monat und Eintrag wählen, dann ändern oder löschen."""
-    monat = frage_monat()
-    monats_eintraege = filtere_eintraege_nach_monat(eintraege, monat)
+    monat, monats_eintraege = frage_monats_eintraege(eintraege)
     if len(monats_eintraege) == 0:
-        print(f"Keine Einträge für {monat}.")
         return
 
     zeige_liste(monats_eintraege)
     eintrag = waehle_eintrag(monats_eintraege)
-    if frage_aendern_oder_loeschen() == "1":
+    wahl = frage_menue(["Ändern", "Löschen"])
+    if wahl == 1:
         aendere_eintrag(eintraege, eintrag)
     else:
         loesche_eintrag(eintraege, eintrag)
