@@ -50,16 +50,6 @@ def ist_gueltige_uhrzeit(uhrzeit_text):
     return stunden <= 23 and minuten <= 59
 
 
-def ist_gueltiger_monat(monat_text):
-    """True bei einem Monat MM.JJJJ mit MM von 01 bis 12."""
-    if len(monat_text) != 7 or monat_text[2] != ".":
-        return False
-    if not ist_nur_ziffern(monat_text[0:2] + monat_text[3:7]):
-        return False
-    monat_nummer = int(monat_text[0:2])
-    return 1 <= monat_nummer <= 12
-
-
 # ---------- Rechnen und umwandeln ----------
 
 def zaehle_tage_im_monat(monat_nummer, jahr):
@@ -101,20 +91,11 @@ def berechne_arbeitszeit_min(eintrag):
 
 def filtere_eintraege_nach_monat(eintraege, monat):
     """Alle Einträge eines Monats, nach Datum sortiert."""
-    # Schritt 1: Daten des Monats sammeln. datum[3:] schneidet den
-    # Tag weg: aus "05.10.2026" wird "10.2026"
-    datumsliste = []
-    for eintrag in eintraege:
-        if eintrag["datum"][3:] == monat:
-            datumsliste.append(eintrag["datum"])
-
-    # Schritt 2: sortieren. Als Text klappt das, weil Monat und Jahr
-    # gleich sind und der Tag immer 2 Stellen hat
-    datumsliste.sort()
-
-    # Schritt 3: zu jedem Datum den Eintrag holen (pro Datum nur einer)
+    # Für jeden Tag 1 bis 31 schauen, ob es einen Eintrag gibt.
+    # So sind die Einträge automatisch nach Tag sortiert.
     monats_eintraege = []
-    for datum in datumsliste:
+    for tag in range(1, 32):
+        datum = f"{tag:02d}.{monat}"
         for eintrag in eintraege:
             if eintrag["datum"] == datum:
                 monats_eintraege.append(eintrag)
@@ -189,9 +170,19 @@ def schreibe_zeilen_in_datei(pfad, zeilen):
 
 # ---------- Fragen ----------
 
-def lies_eingabe(frage):
-    """Fragt mit input() und entfernt Leerzeichen am Anfang und Ende."""
-    return input(frage).strip()
+def lies_eingabe(frage, mit_zurueck=True):
+    """Fragt mit input() und entfernt Leerzeichen am Rand. Bei jeder
+    Frage steht "[z = zurück]": Mit z bricht die Person ab und kommt
+    zurück ins Hauptmenü. Nur das Hauptmenü selbst hat kein z.
+    """
+    if not mit_zurueck:
+        return input(frage + ": ").strip()
+    eingabe = input(frage + " [z = zurück]: ").strip()
+    if eingabe.lower() == "z":
+        # raise bricht die laufende Funktion ab. main.py fängt den
+        # Fehler auf und zeigt wieder das Menü
+        raise ValueError("zurück ins Menü")
+    return eingabe
 
 
 def frage_ja_nein(frage):
@@ -199,16 +190,58 @@ def frage_ja_nein(frage):
     Gibt True bei j zurück.
     """
     while True:
-        antwort = lies_eingabe(frage + " ").lower()
+        antwort = lies_eingabe(frage).lower()
         if antwort == "j" or antwort == "n":
             return antwort == "j"
         print("Bitte j oder n eingeben.")
 
 
-def frage_monat():
-    """Fragt den Monat, bis er gültig ist, und gibt ihn zurück."""
+def frage_menue(optionen, mit_zurueck=True):
+    """Zeigt die Optionen mit den Nummern 1, 2, 3 ... und fragt, bis
+    eine gültige Nummer kommt. Gibt die Nummer als Zahl zurück.
+    Mit mit_zurueck=False (Hauptmenü) gilt z nicht.
+    """
+    nummer = 0
+    for text in optionen:
+        nummer += 1
+        print(f"{nummer}. {text}")
     while True:
-        monat = lies_eingabe("Monat (MM.JJJJ): ")
-        if ist_gueltiger_monat(monat):
-            return monat
-        print("Ungültiger Monat (MM.JJJJ).")
+        eingabe = lies_eingabe("Deine Wahl", mit_zurueck)
+        # Erst auf Ziffern prüfen, dann int(): "abc" stürzt so nicht ab
+        if ist_nur_ziffern(eingabe) and 1 <= int(eingabe) <= len(optionen):
+            return int(eingabe)
+        print("Ungültige Wahl.")
+
+
+def frage_zahl(frage, minimum, maximum):
+    """Fragt eine ganze Zahl von minimum bis maximum, bis sie gültig
+    ist. "6" und "06" gelten beide.
+    """
+    while True:
+        eingabe = lies_eingabe(frage)
+        # Erst auf Ziffern prüfen, dann int(): "abc" stürzt so nicht ab
+        if ist_nur_ziffern(eingabe) and minimum <= int(eingabe) <= maximum:
+            return int(eingabe)
+        print(f"Bitte eine ganze Zahl von {minimum} bis {maximum} "
+              "eingeben.")
+
+
+def frage_monat():
+    """Fragt Monat und Jahr einzeln und gibt sie als "MM.JJJJ"
+    zurück, z. B. "10.2026".
+    """
+    monat = frage_zahl("Monat (1-12)", 1, 12)
+    jahr = frage_zahl("Jahr (z.B. 2026)", 2000, 2100)
+    # :02d schreibt den Monat immer mit 2 Stellen, z. B. 06
+    return f"{monat:02d}.{jahr}"
+
+
+def frage_monats_eintraege(eintraege):
+    """Fragt den Monat und gibt ihn zusammen mit den Einträgen dieses
+    Monats zurück. Gibt es keine, erscheint eine Meldung.
+    """
+    monat = frage_monat()
+    monats_eintraege = filtere_eintraege_nach_monat(eintraege, monat)
+    if len(monats_eintraege) == 0:
+        print(f"Keine Einträge für {monat}.")
+    return monat, monats_eintraege
