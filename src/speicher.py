@@ -84,8 +84,7 @@ def lade_eintraege(dateiname=STUNDEN_DATEI):
         # Leere Zeilen ohne Meldung überspringen
         if zeile == "":
             continue
-        eintrag = wandle_zeile_in_eintrag_um(zeile, zeilennummer,
-                                             eintraege)
+        eintrag = wandle_zeile_in_eintrag_um(zeile, zeilennummer, eintraege)
         if eintrag is not None:
             eintraege.append(eintrag)
     return eintraege
